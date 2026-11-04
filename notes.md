@@ -68,9 +68,25 @@ Curriculum chain tables that exist (all in `rds-rr-strapi`):
 | `learn_chapters_learn_module_links` | 1,133 |
 | `course_modules_learn_tracks_links` | 275 |
 
-This is evidence that a Lessons → Chapters → Modules → Tracks → Programmes
-structure exists. It is **not** proof the chain is complete or populated for
-every programme, and not proof of which table holds the lesson body.
+This is a verified chain (2026-11-04), read from the link tables' foreign keys:
+
+```
+tracks (84)
+  -> course_modules_learn_tracks_links
+  -> course_modules (266)
+  -> learn_chapters_learn_module_links   (learn_chapter_id -> course_module_id)
+  -> learn_chapters (2,615)
+  -> course_lessons_learn_chapter_links
+  -> course_lessons (16,973)
+```
+
+Lesson body: `course_lessons.content` (`longtext`). `course_lessons.html_url`
+also exists and may hold a rendered copy; unverified.
+
+The chain is structurally verified. It is **not** yet verified that every link
+is populated for every track, nor what format `content` uses (HTML, markdown,
+JSON). Ordering columns (`lesson_order`, `chapter_order`, `module_order`) are
+`longtext`, probably ordered ID lists; unverified.
 
 ---
 
@@ -80,6 +96,7 @@ every programme, and not proof of which table holds the lesson body.
       completion/progress data? How does a student link to a track or module?
 - [ ] Is the lesson body in `course_lessons`, `learn_chapters`, or a components
       table? What format is it (HTML, markdown, JSON blocks)?
+      Partly answered: `course_lessons.content` exists. Format still unverified.
 - [ ] Are the link tables (lesson ↔ chapter ↔ module ↔ track) fully populated,
       or are there orphaned rows?
 - [ ] How will we access data: direct read-only connection, Strapi API, or an
@@ -101,6 +118,7 @@ Numbered so we can reference them later.
 | D-005 | 2026-11-04 | No framework chosen yet (frontend, backend, AI orchestration) | Phase 2 evaluates requirements before selecting tools |
 | D-006 | 2026-11-04 | No autonomous agents by default; decide per AI feature whether it should be deterministic, a workflow, or agentic | Autonomy must earn its complexity |
 | D-007 | 2026-11-04 | Direct publishing to Strapi is out of scope unless a write-capable integration is explicitly approved | Source data safety |
+| D-008 | 2026-11-04 | Quiz export uses the TMC Excel format from `docs/Getting_started_with_Generative_AI__Prompt_Engineering_in_depth.xlsx` | The platform already imports this format. Columns: Group, Type, Question, CorAns (1-based), Answer1-4, CorrectExplanation, IncorrectExplanation, remaining fields blank |
 
 ---
 
