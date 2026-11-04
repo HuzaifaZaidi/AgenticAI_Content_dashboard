@@ -317,6 +317,9 @@ purpose.
   Tests pass because each run is a fresh process, which can hide this.
 - **`openai` 3.x depends on `httpx2`, not `httpx`.** Importing `httpx` fails in
   this environment even though the SDK works.
+- **Never assert on a secret's value.** A failing `assert key is None` printed
+  the real key into test output. Assert booleans such as `has_api_key is False`
+  instead, so a failure cannot leak credentials.
 
 ---
 
