@@ -63,7 +63,9 @@ After editing anything under `src/`, restart the Streamlit server.
 
 ## Claude Code setup status
 
-- Custom subagent: not created yet (planned for Phase 3)
+- Custom subagent: `.claude/agents/code-reviewer.md` (review only)
 - Custom skill: not created yet
-- Project hook: not created yet. Orca's global hooks are already registered.
+- Project hook: `.claude/hooks/guard.py` on PreToolUse for Bash and Read.
+  Blocks global pip installs, staging or reading `.env`, and commits with
+  `.env` staged. Orca's global hooks are also registered.
 - MCP server: not configured yet

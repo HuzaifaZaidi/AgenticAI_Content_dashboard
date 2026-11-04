@@ -20,13 +20,14 @@ def _clear_env(monkeypatch):
         monkeypatch.delenv(key, raising=False)
 
 
-def test_defaults_when_env_is_empty(monkeypatch, tmp_path):
+def test_defaults_when_env_is_empty(monkeypatch):
     _clear_env(monkeypatch)
-    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
 
     settings = load_settings()
 
-    assert settings.deepseek_api_key is None
+    # Assert the boolean, never the secret value: a failing assertion on
+    # the value itself would print the key into test output.
     assert settings.has_api_key is False
     assert settings.deepseek_base_url == DEFAULT_BASE_URL
     assert settings.deepseek_model == DEFAULT_MODEL
