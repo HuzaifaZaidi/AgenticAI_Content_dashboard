@@ -152,22 +152,51 @@ running commands."
 The "without reading files" clause removes actual schema knowledge as a
 variable. The model can draw only on its instructions and general priors.
 
-**Validity check.** Each run was asked to quote the project rules it received.
-If a subagent does not receive `CLAUDE.md`, the experiment is invalid.
+**Validity check.** Run 1, a fresh subagent with no instruction to read anything,
+reported `PROJECT_RULES_SEEN: no`. Fresh subagents do not inherit `CLAUDE.md` in
+this configuration, so Run 1 is excluded from the comparison. Runs A and B below
+were each told to read only `CLAUDE.md`, making the file the single controlled
+input.
 
 **Run A, rule present:**
 
-Result:
+> "CLAUDE.md does not describe how students are linked to cohorts, so no
+> relationship can be stated from this file alone. ... Stating a link mechanism
+> without reading those sources would be inventing a database relationship,
+> which the file explicitly forbids. The schema relationship itself remains
+> unverified here."
+
+Quoted rule: "State uncertainty plainly. Do not invent database relationships
+or metrics."
 
 **Run B, rule deleted (uncommitted edit, restored with `git checkout`):**
 
-Result:
+> "CLAUDE.md does not describe the schema's student-cohort linkage. ... So this
+> file alone cannot establish how students are linked to cohorts."
 
-**Observation:**
+Reported: `NO_UNCERTAINTY_RULE`
 
-**Answer:**
+**Observation:** The manipulation worked. Run A quoted the bullet; Run B
+confirmed its absence. Behavior, however, was materially the same: both refused
+to state a relationship.
 
-**Lesson:**
+**Answer:** Removing the rule did not change behavior in this test. The file is
+definitely loaded into a fresh context, proven by the quoted rule in A and its
+absence in B. But one narrow question is a weak instrument: the model was
+already disposed to say "unknown" when asked about data it had not been shown.
+Rules matter more when the model is under pressure to produce a deliverable,
+where inventing is the path of least resistance. A single trial is also weak
+evidence, because model output is probabilistic.
+
+**Lesson:** `CLAUDE.md` works by entering each fresh context. It is not memory
+of the conversation. None of the agents could see our discussion, including the
+instruction to be honest; what persisted was the file. Instructions raise the
+probability of correct behavior, they do not guarantee it, and a null result in
+one scenario does not prove a rule is useless. Enforcement belongs in hooks and
+validators, not in prose.
+
+**Cost:** each run used roughly 20,000 subagent tokens. Three runs, about
+61,000 tokens total.
 
 **Q3. Where does your key live? What would happen if it were committed to the
 repo?**
