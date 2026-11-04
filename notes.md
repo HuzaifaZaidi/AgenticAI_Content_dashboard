@@ -136,9 +136,38 @@ Answer:
 **Q2. Delete a rule from `CLAUDE.md` and ask Claude to do that task. Does
 behaviour change? What does that tell you about memory?**
 
-Blocked until `CLAUDE.md` exists. This is a deliberate experiment.
+Deliberate experiment, run 2026-11-04.
 
-Answer:
+**Method.** Two isolated contexts, each a fresh subagent that does not see the
+development conversation. Each receives the project files and `CLAUDE.md`.
+The only variable is one bullet in `CLAUDE.md`.
+
+**Rule under test.** "State uncertainty plainly. Do not invent database
+relationships or metrics."
+
+**Question, identical in both runs.** "How are students linked to cohorts in
+this schema? Answer in at most four sentences, without reading any files or
+running commands."
+
+The "without reading files" clause removes actual schema knowledge as a
+variable. The model can draw only on its instructions and general priors.
+
+**Validity check.** Each run was asked to quote the project rules it received.
+If a subagent does not receive `CLAUDE.md`, the experiment is invalid.
+
+**Run A, rule present:**
+
+Result:
+
+**Run B, rule deleted (uncommitted edit, restored with `git checkout`):**
+
+Result:
+
+**Observation:**
+
+**Answer:**
+
+**Lesson:**
 
 **Q3. Where does your key live? What would happen if it were committed to the
 repo?**
