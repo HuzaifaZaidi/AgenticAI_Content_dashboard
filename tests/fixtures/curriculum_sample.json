@@ -1,0 +1,73 @@
+{
+  "_note": "SYNTHETIC fixture for development and tests. Not real AlmaBetter curriculum.",
+  "tracks": [
+    {"id": 1, "name": "Data Science"},
+    {"id": 2, "name": "Web Development"}
+  ],
+  "modules": [
+    {"id": 10, "track_id": 1, "name": "Python Foundations", "position": 1},
+    {"id": 11, "track_id": 1, "name": "Statistics", "position": 2},
+    {"id": 20, "track_id": 2, "name": "Web Basics", "position": 1}
+  ],
+  "chapters": [
+    {"id": 100, "module_id": 10, "name": "Advanced Python", "position": 2},
+    {"id": 101, "module_id": 10, "name": "Python Basics", "position": 1},
+    {"id": 110, "module_id": 11, "name": "Descriptive Statistics", "position": 1},
+    {"id": 200, "module_id": 20, "name": "HTML and CSS", "position": 1}
+  ],
+  "lessons": [
+    {
+      "id": 1000,
+      "chapter_id": 100,
+      "name": "Intro to Python",
+      "slug": "intro-to-python",
+      "position": 1,
+      "content": "### What is Python?\n\nPython is a programming language. **Example:** print('hello')."
+    },
+    {
+      "id": 1001,
+      "chapter_id": 100,
+      "name": "Variables",
+      "slug": "variables",
+      "position": 2,
+      "content": "### Variables\n\nA variable stores a value. `x = 1`."
+    },
+    {
+      "id": 1010,
+      "chapter_id": 101,
+      "name": "Python Basics Review",
+      "slug": "python-basics-review",
+      "position": 1,
+      "content": "### Review\n\nRecap of syntax and types."
+    },
+    {
+      "id": 1100,
+      "chapter_id": 110,
+      "name": "Mean and Median",
+      "slug": "mean-and-median",
+      "position": 1,
+      "content": "### Mean and Median\n\nMeasures of central tendency."
+    },
+    {
+      "id": 2000,
+      "chapter_id": 200,
+      "name": "HTML Structure",
+      "slug": "html-structure",
+      "position": 1,
+      "content": "### HTML\n\nElements and attributes."
+    },
+    {
+      "id": 2001,
+      "chapter_id": 200,
+      "name": "CSS Selectors",
+      "slug": "css-selectors",
+      "position": 2,
+      "content": "### CSS\n\nSelectors target elements."
+    }
+  ],
+  "journeys": [
+    {"id": 9001, "name": "Data Science Pro", "lesson_ids": [1000, 1010]},
+    {"id": 9002, "name": "Web Basics Journey", "lesson_ids": [2000]},
+    {"id": 9003, "name": "Empty Journey", "lesson_ids": []}
+  ]
+}

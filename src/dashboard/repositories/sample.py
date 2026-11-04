@@ -1,0 +1,127 @@
+"""Sample repository backed by a JSON fixture.
+
+Used for development and tests before read-only database access exists. The
+fixture is synthetic; it must not be presented as real curriculum.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from dashboard.models import Chapter, Journey, Lesson, LessonSummary, Module, Track
+from dashboard.repositories.base import NotFoundError
+
+
+class SampleCurriculumRepository:
+    def __init__(self, data: dict) -> None:
+        self._tracks = self._index(data.get("tracks", []), "tracks", Track)
+        self._modules = self._index(data.get("modules", []), "modules", Module)
+        self._chapters = self._index(data.get("chapters", []), "chapters", Chapter)
+        self._lessons = self._index(data.get("lessons", []), "lessons", Lesson)
+        self._journeys = self._index(data.get("journeys", []), "journeys", Journey)
+
+        self._validate_links()
+
+        self._modules_by_track: dict[int, list[Module]] = {}
+        for module in self._modules.values():
+            self._modules_by_track.setdefault(module.track_id, []).append(module)
+
+        self._chapters_by_module: dict[int, list[Chapter]] = {}
+        for chapter in self._chapters.values():
+            self._chapters_by_module.setdefault(chapter.module_id, []).append(chapter)
+
+        self._lessons_by_chapter: dict[int, list[Lesson]] = {}
+        for lesson in self._lessons.values():
+            self._lessons_by_chapter.setdefault(lesson.chapter_id, []).append(lesson)
+
+    @classmethod
+    def from_file(cls, path: str | Path) -> "SampleCurriculumRepository":
+        with open(path, encoding="utf-8") as handle:
+            return cls(json.load(handle))
+
+    @staticmethod
+    def _index(items: list[dict], label: str, model) -> dict[int, object]:
+        indexed: dict[int, object] = {}
+        for item in items:
+            entity = model(**item)
+            if entity.id in indexed:
+                raise ValueError(f"duplicate id {entity.id} in {label}")
+            indexed[entity.id] = entity
+        return indexed
+
+    def _validate_links(self) -> None:
+        for module in self._modules.values():
+            if module.track_id not in self._tracks:
+                raise ValueError(f"module {module.id} references missing track {module.track_id}")
+        for chapter in self._chapters.values():
+            if chapter.module_id not in self._modules:
+                raise ValueError(
+                    f"chapter {chapter.id} references missing module {chapter.module_id}"
+                )
+        for lesson in self._lessons.values():
+            if lesson.chapter_id not in self._chapters:
+                raise ValueError(
+                    f"lesson {lesson.id} references missing chapter {lesson.chapter_id}"
+                )
+        for journey in self._journeys.values():
+            missing = [lid for lid in journey.lesson_ids if lid not in self._lessons]
+            if missing:
+                raise ValueError(f"journey {journey.id} references missing lessons {missing}")
+
+    @staticmethod
+    def _sorted(items: list) -> list:
+        return sorted(items, key=lambda item: (item.position, item.name))
+
+    def list_tracks(self) -> list[Track]:
+        return sorted(self._tracks.values(), key=lambda track: track.name)
+
+    def list_modules(self, track_id: int) -> list[Module]:
+        if track_id not in self._tracks:
+            raise NotFoundError(f"track {track_id} not found")
+        return self._sorted(self._modules_by_track.get(track_id, []))
+
+    def list_chapters(self, module_id: int) -> list[Chapter]:
+        if module_id not in self._modules:
+            raise NotFoundError(f"module {module_id} not found")
+        return self._sorted(self._chapters_by_module.get(module_id, []))
+
+    def list_lessons(self, chapter_id: int) -> list[LessonSummary]:
+        if chapter_id not in self._chapters:
+            raise NotFoundError(f"chapter {chapter_id} not found")
+        return [
+            LessonSummary(
+                id=lesson.id,
+                chapter_id=lesson.chapter_id,
+                name=lesson.name,
+                slug=lesson.slug,
+                position=lesson.position,
+            )
+            for lesson in self._sorted(self._lessons_by_chapter.get(chapter_id, []))
+        ]
+
+    def get_lesson(self, lesson_id: int) -> Lesson:
+        try:
+            return self._lessons[lesson_id]
+        except KeyError:
+            raise NotFoundError(f"lesson {lesson_id} not found") from None
+
+    def list_journeys_for_track(self, track_id: int) -> list[Journey]:
+        if track_id not in self._tracks:
+            raise NotFoundError(f"track {track_id} not found")
+
+        track_lesson_ids = {
+            lesson.id
+            for module in self._modules_by_track.get(track_id, [])
+            for chapter in self._chapters_by_module.get(module.id, [])
+            for lesson in self._lessons_by_chapter.get(chapter.id, [])
+        }
+        if not track_lesson_ids:
+            return []
+
+        matches = [
+            journey
+            for journey in self._journeys.values()
+            if track_lesson_ids.intersection(journey.lesson_ids)
+        ]
+        return sorted(matches, key=lambda journey: journey.name)

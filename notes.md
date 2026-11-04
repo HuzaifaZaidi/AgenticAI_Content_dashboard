@@ -315,7 +315,7 @@ purpose.
 ## 9. Build progress (Phase 3)
 
 - [x] P1 Skeleton: config, placeholder app, 4 tests passing
-- [ ] P2 Models and sample repository
+- [x] P2 Models and sample repository (15 tests total)
 - [ ] P3 Explorer UI (track-first)
 - [ ] P4 Lesson view
 - [ ] P5 AI provider interface
