@@ -12,8 +12,8 @@ validation, and exports HTML and TMC-format Excel.
 
 ## 2. Goals
 
-1. Browse user journeys → derived tracks → modules → chapters → lessons, and
-   browse tracks directly as a second entry point.
+1. Browse tracks → modules → chapters → lessons as the primary tree. For a
+   selected track, show which journeys include it (derived).
 2. Open one lesson and read its Markdown source.
 3. Generate an HTML lesson grounded in that source.
 4. Generate an MCQ quiz grounded in that source.
@@ -122,8 +122,7 @@ list_modules(track_id) -> list[Module]
 list_chapters(module_id) -> list[Chapter]
 list_lessons(chapter_id) -> list[LessonSummary]
 get_lesson(lesson_id) -> Lesson   # includes Markdown content
-list_journeys() -> list[Journey]
-list_tracks_for_journey(journey_id) -> list[Track]   # derived, labelled as such
+list_journeys_for_track(track_id) -> list[Journey]  # reverse derived, labelled
 ```
 
 Verified join path (from schema foreign keys):
@@ -164,11 +163,13 @@ returned no track names and is not used.
 
 Rules for the UI:
 
-- Label the mapping "derived from lesson links", never as an assignment.
-- Journeys with no resolved tracks must render an explicit empty state, not
-  an error and not a hidden row.
-- Large journeys (over 300 lessons) load lazily; do not fetch every lesson to
-  render the top level.
+- Tracks are the primary root. Every edge below a track is an explicit foreign
+  key; nothing is inferred.
+- Journeys appear as a panel for the selected track, labelled "derived from
+  lesson links", never as an assignment.
+- A track with no journeys shows an explicit empty panel.
+- Tracks with many lessons load lazily; do not fetch every lesson to render the
+  top level.
 
 ## 9. AI components
 
@@ -244,9 +245,10 @@ SQLite is in the standard library, needs no server, and is transactional.
 
 ## 11. UI
 
-- **Explorer:** two roots in the sidebar, "Journeys" and "Tracks". The journey
-  tree shows derived tracks with a visible "derived" note. Selecting a lesson
-  shows its name, path, and Markdown source.
+- **Explorer:** sidebar lists tracks as the root; expanding a track shows
+  modules, chapters, and lessons. A side panel shows the journeys that include
+  the selected track, labelled derived. Selecting a lesson shows its name,
+  path, and Markdown source.
 - **Review:** tabs for Preview, Edit, Validate, Export.
 - Preview renders sanitized HTML inside a sandboxed iframe.
 - Download buttons produce a standalone `.html` file and the TMC `.xlsx`.

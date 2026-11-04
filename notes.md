@@ -146,6 +146,7 @@ Numbered so we can reference them later.
 | D-010 | 2026-11-04 | Data access goes behind a repository interface; sample data now, read-only MySQL target, Metabase API fallback | User deferred the choice. Samples unblock development; one swap point keeps the app independent of the source |
 | D-011 | 2026-11-04 | AI is two deterministic workflow calls (lesson HTML, quiz JSON), no agent framework | Fixed steps, no tool selection, cheaper and testable. Revisit only if tool selection becomes necessary |
 | D-012 | 2026-11-04 | Journey → track mapping is derived from linked lessons and labelled as derived in the UI | No explicit journey→track link exists. The lesson chain is verified; presenting a derived grouping as an assignment would be dishonest |
+| D-013 | 2026-11-05 | Tracks are the primary explorer root; journeys appear as a reverse-derived panel for the selected track | Track edges are all explicit FKs and 14 of 25 journeys are empty. Track-first removes empty roots and inference from the main navigation |
 
 ---
 

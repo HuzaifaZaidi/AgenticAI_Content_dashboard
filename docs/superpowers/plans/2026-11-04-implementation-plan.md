@@ -51,16 +51,16 @@ Done: `pytest` passes; `streamlit run` shows a placeholder page.
 Files: `src/dashboard/models.py`, `repositories/base.py`,
 `repositories/sample.py`, `tests/fixtures/curriculum_sample.json`,
 `tests/test_sample_repository.py`.
-Test: tree assembles in order; journeys derive tracks through lessons; a
-journey with no lessons returns an empty list, not an error.
+Test: tree assembles in order; journeys reverse-derive from a track; a track
+with no journeys returns an empty list, not an error.
 Fixtures are clearly marked **synthetic**, not real curriculum.
 Done: the repository contract passes against fixtures.
 
 ### P3 — Explorer UI
 Files: `src/dashboard/ui/explorer.py`, `app.py`, service tests.
-Test: service builds the two roots; selecting a journey loads only its
-top-level tracks (no eager lesson fetch).
-Done: sidebar navigates Journeys and Tracks from fixture data.
+Test: service builds the track tree; selecting a track loads only its modules
+(no eager lesson fetch); the journey panel is derived.
+Done: sidebar navigates tracks, modules, chapters, and lessons from fixtures.
 
 ### P4 — Lesson view
 Files: `ui/lesson_view.py`.
