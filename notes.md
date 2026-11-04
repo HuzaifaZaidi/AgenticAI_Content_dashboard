@@ -129,9 +129,22 @@ Numbered so we can reference them later.
 **Q1. Run `/context` before typing anything. What fills the context already,
 and roughly how big is it?**
 
-To answer: run `/context` and record the breakdown here.
+Observed 2026-11-04, mid-Phase 0, on `deepseek-flash[1m]`:
 
-Answer:
+| Category | Tokens | Share |
+|---|---|---|
+| System prompt | 1.5k | 0.2% |
+| System tools (active) | 7.5k | 0.7% |
+| System tools (deferred) | 19.8k | 2.0% |
+| Skills | 2.2k | 0.2% |
+| Messages | 67.1k | 6.7% |
+| Free | 921.7k | 92.2% |
+| **Total** | **78.3k / 1M** | **8%** |
+
+Observation: the fixed machinery (prompt, tools, skills) is about 31k tokens.
+The conversation is the largest consumer at 67.1k. Context is not close to
+full, but message growth is what to watch. The Superpowers skills did not
+appear in this session's skill list; plugin skills load in a new session.
 
 **Q2. Delete a rule from `CLAUDE.md` and ask Claude to do that task. Does
 behaviour change? What does that tell you about memory?**
