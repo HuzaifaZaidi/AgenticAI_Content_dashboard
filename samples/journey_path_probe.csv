@@ -1,0 +1,51 @@
+﻿journey_id,goal_type,plan_type,category,track_category,track
+1,dataScience,pro_live,Placement Guidance,,
+1,dataScience,pro_live,Opportunity Track,,
+1,dataScience,pro_live,Interview Resources,,
+1,dataScience,pro_live,Job Roles,,
+1,dataScience,pro_live,Business 101,,
+1,dataScience,pro_live,Business Communication,,
+1,dataScience,pro_live,Tech 101,,
+1,dataScience,pro_live,Interview Success Track,,
+1,dataScience,pro_live,Career Workshops,,
+1,dataScience,pro_live,Communication Workshops,,
+1,dataScience,pro_live,Guest Lecture,,
+1,dataScience,pro_live,Career Development,,
+1,dataScience,pro_live,Job Role Interview Preparation,Data Analytics & Business Intelligence,
+1,dataScience,pro_live,Job Role Interview Preparation,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,Job Role Interview Preparation,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,Job Role Interview Preparation,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,Job Role Interview Preparation,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,AlmaX Essentials,Data Intelligence Engineering,Data Intelligence Engineering
+1,dataScience,pro_live,AlmaX Essentials,Data Intelligence Engineering,Agentic AI Engineering
+1,dataScience,pro_live,AlmaX Essentials,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,AlmaX Essentials,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,AlmaX Essentials,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,AlmaX Essentials,Data Science & Agentic AI,Data Analytics & Business Intelligence
+1,dataScience,pro_live,Data Science & GenAI,,
+2,dataScience,pro_flex,,,
+3,web3,pro_live,Ninja Bootcamp,,
+3,web3,pro_live,Placement Guidance,,
+3,web3,pro_live,Interview Resources,,
+3,web3,pro_live,Opportunity Track WD,,
+3,web3,pro_live,Business 101,,
+3,web3,pro_live,Tech 101,,
+3,web3,pro_live,Business Communication,,
+3,web3,pro_live,Interview Success Track,,
+3,web3,pro_live,Career Workshops,,
+3,web3,pro_live,Communication Workshops,,
+3,web3,pro_live,Guest Lecture,,
+3,web3,pro_live,Career Development,,
+3,web3,pro_live,Blockchain,,
+3,web3,pro_live,Web Development & GenAI,,
+4,dataScience,free,Data Science & GenAI,,
+6,web3,free,Ninja Bootcamp,,
+6,web3,free,Career Development,,
+6,web3,free,Blockchain,,
+6,web3,free,Web Development & GenAI,,
+9,dsBootcamp,pro_live,,,
+10,dsBootcamp,pro_flex,,,
+11,dsBootcamp,free,,,
+12,dataEngineering,free,,,
+13,dataEngineering,pro_live,,,
+15,dataScience,pro_live,Placement Guidance,,

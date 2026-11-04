@@ -91,6 +91,28 @@ The chain is structurally verified. It is **not** yet verified that every link
 is populated for every track. Ordering columns (`lesson_order`, `chapter_order`,
 `module_order`) are `longtext`, probably ordered ID lists; unverified.
 
+### Journey mapping (verified 2026-11-04)
+
+`user_journeys` (25 rows) has no explicit link to `tracks`. It links directly
+to `course_lessons` (5,323 link rows). Tracks are **derived** by joining:
+
+```
+user_journeys
+  -> user_journeys_locked_learn_lessons_links
+  -> course_lessons_learn_chapter_links
+  -> learn_chapters_learn_module_links
+  -> course_modules_learn_tracks_links
+  -> tracks
+```
+
+Observed from `samples/journey_track_probe.csv`: 11 of 25 journeys resolve to at
+least one track, ranging from 1 to 47 tracks and 12 to 1,087 lessons. The other
+14 resolve to none. The category path (`short_course_categories` ->
+`track_categories` -> `tracks`) returned no track names and is not used.
+
+This is a derived grouping. It must never be presented as an explicit
+assignment made by the curriculum team.
+
 ---
 
 ## 3. Open questions to verify (do not invent answers)
@@ -123,6 +145,7 @@ Numbered so we can reference them later.
 | D-009 | 2026-11-04 | UI is Streamlit | User's choice. Least code, all required interactions are built-in |
 | D-010 | 2026-11-04 | Data access goes behind a repository interface; sample data now, read-only MySQL target, Metabase API fallback | User deferred the choice. Samples unblock development; one swap point keeps the app independent of the source |
 | D-011 | 2026-11-04 | AI is two deterministic workflow calls (lesson HTML, quiz JSON), no agent framework | Fixed steps, no tool selection, cheaper and testable. Revisit only if tool selection becomes necessary |
+| D-012 | 2026-11-04 | Journey → track mapping is derived from linked lessons and labelled as derived in the UI | No explicit journey→track link exists. The lesson chain is verified; presenting a derived grouping as an assignment would be dishonest |
 
 ---
 

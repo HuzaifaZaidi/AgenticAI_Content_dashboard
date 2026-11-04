@@ -12,7 +12,8 @@ validation, and exports HTML and TMC-format Excel.
 
 ## 2. Goals
 
-1. Browse tracks → modules → chapters → lessons as a tree.
+1. Browse user journeys → derived tracks → modules → chapters → lessons, and
+   browse tracks directly as a second entry point.
 2. Open one lesson and read its Markdown source.
 3. Generate an HTML lesson grounded in that source.
 4. Generate an MCQ quiz grounded in that source.
@@ -121,6 +122,8 @@ list_modules(track_id) -> list[Module]
 list_chapters(module_id) -> list[Chapter]
 list_lessons(chapter_id) -> list[LessonSummary]
 get_lesson(lesson_id) -> Lesson   # includes Markdown content
+list_journeys() -> list[Journey]
+list_tracks_for_journey(journey_id) -> list[Track]   # derived, labelled as such
 ```
 
 Verified join path (from schema foreign keys):
@@ -139,6 +142,33 @@ Ordering columns (`module_order`, `chapter_order`, `lesson_order`) are
 `longtext` and probably hold ordered IDs. Their format must be verified against
 live rows before the tree is considered correct. Until then, sort by `id`
 and label the ordering as provisional.
+
+### 8.1 Journey mapping (verified 2026-11-04)
+
+`user_journeys` has no explicit link to `tracks`. It links directly to
+`course_lessons` (5,323 rows). Tracks are therefore **derived**:
+
+```sql
+user_journeys
+  JOIN user_journeys_locked_learn_lessons_links
+  JOIN course_lessons_learn_chapter_links
+  JOIN learn_chapters_learn_module_links
+  JOIN course_modules_learn_tracks_links
+  JOIN tracks
+```
+
+Observed from `samples/journey_track_probe.csv`: 11 of 25 journeys resolve to
+at least one track, ranging from 1 to 47 tracks and 12 to 1,087 lessons. The
+category path (`short_course_categories` → `track_categories` → `tracks`)
+returned no track names and is not used.
+
+Rules for the UI:
+
+- Label the mapping "derived from lesson links", never as an assignment.
+- Journeys with no resolved tracks must render an explicit empty state, not
+  an error and not a hidden row.
+- Large journeys (over 300 lessons) load lazily; do not fetch every lesson to
+  render the top level.
 
 ## 9. AI components
 
@@ -214,8 +244,9 @@ SQLite is in the standard library, needs no server, and is transactional.
 
 ## 11. UI
 
-- **Explorer:** tree in the sidebar; selecting a lesson shows its name, path,
-  and Markdown source.
+- **Explorer:** two roots in the sidebar, "Journeys" and "Tracks". The journey
+  tree shows derived tracks with a visible "derived" note. Selecting a lesson
+  shows its name, path, and Markdown source.
 - **Review:** tabs for Preview, Edit, Validate, Export.
 - Preview renders sanitized HTML inside a sandboxed iframe.
 - Download buttons produce a standalone `.html` file and the TMC `.xlsx`.
@@ -263,3 +294,5 @@ and pricing then; do not treat this estimate as verified.
 - Default number of quiz questions and difficulty mix.
 - Excel `Group` value: lesson name or chapter name.
 - Standalone HTML: include a full document wrapper or only the fragment?
+- Are journeys 4 and 6 master journeys? They link 42 and 47 tracks and over
+  1,000 lessons each, so the UI must not expand them eagerly.
