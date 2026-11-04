@@ -112,14 +112,13 @@ Numbered so we can reference them later.
 - [x] Verify DeepSeek is configured in the home folder, not the repo
 - [x] Establish Git repository and remote
 - [x] Organize `references/` and commit (`b1c5e3a`)
-- [ ] Create `CLAUDE.md`
+- [x] Create `CLAUDE.md` (55 lines, committed `f81ec22`)
 - [ ] Install Superpowers skills (requires network install permission)
 - [x] Create `notes.md` (this file)
 - [ ] Complete Checkpoint 0
 
 ### Missing at time of writing
 
-- `CLAUDE.md`
 - `.gitignore` (needed before adding Python code and env files)
 - Superpowers marketplace / `brainstorming` skill
 
