@@ -85,11 +85,11 @@ def test_lessons_list_is_scoped_to_the_chapter():
     assert options == ["Python Basics Review", "Loops and Conditionals"]
 
 
-def test_generation_controls_are_preview_only():
+def test_generation_controls_exist_and_export_is_disabled():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     assert app.checkbox(key="option_html").value is True
-    assert app.button(key="generate_button").disabled is True
+    assert app.button(key="generate_button").label == "Generate Content"
     assert app.button(key="download_html_button").disabled is True
 
 
