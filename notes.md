@@ -113,14 +113,14 @@ Numbered so we can reference them later.
 - [x] Establish Git repository and remote
 - [x] Organize `references/` and commit (`b1c5e3a`)
 - [x] Create `CLAUDE.md` (55 lines, committed `f81ec22`)
-- [ ] Install Superpowers skills (requires network install permission)
+- [x] Install Superpowers skills (v7.0.2, user scope: 15 skills, 1
+      SessionStart hook, ~568 always-on tokens)
 - [x] Create `notes.md` (this file)
 - [ ] Complete Checkpoint 0
 
 ### Missing at time of writing
 
 - `.gitignore` (needed before adding Python code and env files)
-- Superpowers marketplace / `brainstorming` skill
 
 ---
 
