@@ -326,7 +326,7 @@ purpose.
 - [x] P3 Explorer UI (track-first, 21 tests total)
 - [ ] P4 Lesson view
 - [x] P5 AI provider interface (31 tests total)
-- [ ] P6 Lesson generator: code and tests done; live call pending an API key
+- [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
 - [ ] P7 Quiz generator
 - [ ] P8 Export (HTML + TMC Excel)
 - [ ] P9 Persistence and approval
