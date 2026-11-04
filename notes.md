@@ -314,6 +314,8 @@ purpose.
 - **Streamlit does not hot-reload imported modules.** It reruns `app.py`, but
   old module objects stay in memory. Restart the server after editing `src/`.
   Tests pass because each run is a fresh process, which can hide this.
+- **`openai` 3.x depends on `httpx2`, not `httpx`.** Importing `httpx` fails in
+  this environment even though the SDK works.
 
 ---
 
@@ -323,7 +325,7 @@ purpose.
 - [x] P2 Models and sample repository (15 tests total)
 - [x] P3 Explorer UI (track-first, 21 tests total)
 - [ ] P4 Lesson view
-- [ ] P5 AI provider interface
+- [x] P5 AI provider interface (31 tests total)
 - [ ] P6 Lesson generator
 - [ ] P7 Quiz generator
 - [ ] P8 Export (HTML + TMC Excel)
