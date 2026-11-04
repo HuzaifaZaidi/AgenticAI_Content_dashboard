@@ -120,6 +120,9 @@ Numbered so we can reference them later.
 | D-006 | 2026-11-04 | No autonomous agents by default; decide per AI feature whether it should be deterministic, a workflow, or agentic | Autonomy must earn its complexity |
 | D-007 | 2026-11-04 | Direct publishing to Strapi is out of scope unless a write-capable integration is explicitly approved | Source data safety |
 | D-008 | 2026-11-04 | Quiz export uses the TMC Excel format from `docs/Getting_started_with_Generative_AI__Prompt_Engineering_in_depth.xlsx` | The platform already imports this format. Columns: Group, Type, Question, CorAns (1-based), Answer1-4, CorrectExplanation, IncorrectExplanation, remaining fields blank |
+| D-009 | 2026-11-04 | UI is Streamlit | User's choice. Least code, all required interactions are built-in |
+| D-010 | 2026-11-04 | Data access goes behind a repository interface; sample data now, read-only MySQL target, Metabase API fallback | User deferred the choice. Samples unblock development; one swap point keeps the app independent of the source |
+| D-011 | 2026-11-04 | AI is two deterministic workflow calls (lesson HTML, quiz JSON), no agent framework | Fixed steps, no tool selection, cheaper and testable. Revisit only if tool selection becomes necessary |
 
 ---
 
