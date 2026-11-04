@@ -5,7 +5,7 @@ import pytest
 from dashboard.repositories.base import NotFoundError
 from dashboard.repositories.sample import SampleCurriculumRepository
 
-FIXTURE = Path(__file__).parent / "fixtures" / "curriculum_sample.json"
+FIXTURE = Path(__file__).parents[1] / "data" / "sample_curriculum.json"
 
 
 @pytest.fixture

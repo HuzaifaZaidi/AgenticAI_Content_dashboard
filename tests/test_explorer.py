@@ -1,0 +1,72 @@
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from dashboard.repositories.sample import SampleCurriculumRepository
+from dashboard.services.explorer import ExplorerService
+
+SAMPLE = Path(__file__).parents[1] / "data" / "sample_curriculum.json"
+APP = Path(__file__).parents[1] / "app.py"
+
+
+@pytest.fixture
+def service():
+    return ExplorerService(SampleCurriculumRepository.from_file(SAMPLE))
+
+
+def test_service_lists_tracks(service):
+    assert [track.name for track in service.list_tracks()] == [
+        "Data Science",
+        "Web Development",
+    ]
+
+
+def test_service_walks_the_hierarchy(service):
+    track = service.list_tracks()[0]
+    module = service.list_modules(track.id)[0]
+    chapter = service.list_chapters(module.id)[0]
+    lesson = service.list_lessons(chapter.id)[0]
+
+    assert module.name == "Python Foundations"
+    assert chapter.name == "Python Basics"
+    assert lesson.name == "Python Basics Review"
+
+
+def test_breadcrumb_omits_missing_levels(service):
+    track = service.list_tracks()[0]
+    module = service.list_modules(track.id)[0]
+    chapter = service.list_chapters(module.id)[0]
+
+    assert service.breadcrumb(track, None, None) == "Data Science"
+    assert service.breadcrumb(track, module, chapter) == (
+        "Data Science / Python Foundations / Python Basics"
+    )
+
+
+def test_journeys_for_track_returns_derived_matches(service):
+    track = service.list_tracks()[0]
+    assert [journey.name for journey in service.journeys_for_track(track.id)] == [
+        "Data Science Pro"
+    ]
+
+
+def test_app_starts_without_exception():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    assert not app.exception
+    assert app.title[0].value == "Program Internal Dashboard"
+    assert app.sidebar.selectbox[0].label == "Track"
+    assert app.sidebar.selectbox[0].value.name == "Data Science"
+
+
+def test_app_shows_selected_lesson():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.sidebar.selectbox(key="track").select("Data Science").run()
+    assert not app.exception
+
+    assert app.header[0].value == "Python Basics Review"
+    assert "Python Basics Review" in list(
+        app.sidebar.selectbox(key="lesson_101").options
+    )
