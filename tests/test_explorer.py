@@ -57,7 +57,7 @@ def test_counts_come_from_one_repository_call(service):
         2,
         3,
         4,
-        6,
+        7,
     )
 
 
@@ -66,30 +66,37 @@ def test_app_starts_without_exception():
 
     assert not app.exception
     assert app.title[0].value == "Program Internal Dashboard"
-    assert [metric.label for metric in app.metric] == [
-        "Tracks",
-        "Modules",
-        "Chapters",
-        "Lessons",
-    ]
-    assert [metric.value for metric in app.metric] == ["2", "3", "4", "6"]
-    assert app.sidebar.radio(key="nav").value == "Generate Content"
+    assert app.sidebar.radio(key="nav").value == "Curriculum"
+    assert any("7 lessons" in caption.value for caption in app.caption)
 
 
-def test_generate_page_is_preview_only():
+def test_filters_cascade_from_track_to_chapter():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    assert app.selectbox(key="track_generate").value.name == "Data Science"
-    assert app.selectbox(key="level_generate").disabled is True
+    assert app.selectbox(key="filter_track").value.name == "Data Science"
+    assert app.selectbox(key="filter_module_1").value.name == "Python Foundations"
+    assert app.selectbox(key="filter_chapter_10").value.name == "Python Basics"
+
+
+def test_lessons_list_is_scoped_to_the_chapter():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    options = list(app.radio(key="lesson_choice_101").options)
+    assert options == ["Python Basics Review", "Loops and Conditionals"]
+
+
+def test_generation_controls_are_preview_only():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    assert app.checkbox(key="option_html").value is True
     assert app.button(key="generate_button").disabled is True
-    assert app.button(key="download_button").disabled is True
+    assert app.button(key="download_html_button").disabled is True
 
 
-def test_explorer_page_shows_selected_lesson():
+def test_history_page_is_an_honest_placeholder():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    app.sidebar.radio(key="nav").set_value("Curriculum Explorer").run()
+    app.sidebar.radio(key="nav").set_value("Generation History").run()
 
     assert not app.exception
-    assert app.header[0].value == "Python Basics Review"
-    assert app.selectbox(key="track_explorer").value.name == "Data Science"
+    assert any("P9" in message.value for message in app.info)

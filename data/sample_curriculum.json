@@ -41,6 +41,14 @@
       "content": "### Review\n\nRecap of syntax and types."
     },
     {
+      "id": 1011,
+      "chapter_id": 101,
+      "name": "Loops and Conditionals",
+      "slug": "loops-and-conditionals",
+      "position": 2,
+      "content": "### Loops\n\nA `for` loop repeats work over a sequence."
+    },
+    {
       "id": 1100,
       "chapter_id": 110,
       "name": "Mean and Median",

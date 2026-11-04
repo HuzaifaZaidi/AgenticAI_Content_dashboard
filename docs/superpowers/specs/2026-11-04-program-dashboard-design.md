@@ -245,27 +245,26 @@ SQLite is in the standard library, needs no server, and is transactional.
 
 ## 11. UI
 
-Layout follows the three-pane studio format requested on 2026-11-05.
+Layout follows the filter-bar plus workspace format requested on 2026-11-05.
 
-- **Sidebar:** navigation (Generate Content, Curriculum Explorer, Saved
-  Outputs, History & Logs, Settings). Saved Outputs and History are
-  placeholders until P9.
-- **Header:** title, subtitle, and four metrics (tracks, modules, chapters,
-  lessons) served by one repository call.
-- **Generate Content:** three columns.
-  - Curriculum: search plus lazy cascade (track → module → chapter → lesson),
-    and the derived journey panel.
-  - Generate with AI: selected lesson card, content level fixed to Lesson,
-    artifact checkboxes, options (question count, difficulty, tone), and a
-    disabled Generate button until P6.
-  - Generated Output: Edit and Download (disabled), then HTML and Quiz tabs.
-- **Curriculum Explorer:** curriculum pane plus lesson view with Rendered and
-  Source tabs.
-- **Content level:** lesson only in the MVP. Module and chapter generation are
-  out of scope.
-- **Streamlit limits:** there is no native tree widget. The cascade is used
-  instead of an expandable tree so that 84 tracks and 16,973 lessons are never
-  loaded eagerly.
+- **Sidebar:** Curriculum, Generation History, Settings. The latter two are
+  honest placeholders until P9.
+- **Header:** title, subtitle, and one line of counts from a single repository
+  call.
+- **Curriculum page:**
+  - A cascading filter row: Track → Module → Chapter. Each selectbox loads only
+    its parent's children.
+  - A journey line under the filters, labelled as derived.
+  - A lessons list in the left column, scoped to the selected chapter.
+  - A generation panel on the right: selected lesson card, artifact
+    checkboxes, question count, difficulty, Generate (disabled until P6), then
+    tabs for Original, Generated HTML, and Generated Quiz.
+  - Edit and Download sit inside each generated tab and stay disabled until
+    P8/P9.
+- **Content level:** lesson only. Module and chapter generation are out of
+  scope.
+- **No native tree:** the cascade plus lesson list avoids eagerly loading 84
+  tracks and 16,973 lessons.
 
 Review and export behavior is unchanged:
 
