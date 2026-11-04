@@ -311,6 +311,9 @@ purpose.
 - **Metabase CSV exports need care.** They start with a UTF-8 BOM and quote
   thousands separators (`"6,392"`), so parse with `utf-8-sig` and convert
   numbers explicitly.
+- **Streamlit does not hot-reload imported modules.** It reruns `app.py`, but
+  old module objects stay in memory. Restart the server after editing `src/`.
+  Tests pass because each run is a fresh process, which can hide this.
 
 ---
 

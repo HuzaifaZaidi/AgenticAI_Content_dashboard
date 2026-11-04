@@ -58,6 +58,9 @@ python -m venv .venv
 
 Never install packages globally. Never commit `.env` or `.venv`.
 
+Streamlit reruns `app.py` on save but keeps already-imported modules in memory.
+After editing anything under `src/`, restart the Streamlit server.
+
 ## Claude Code setup status
 
 - Custom subagent: not created yet (planned for Phase 3)
