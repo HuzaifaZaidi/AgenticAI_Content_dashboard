@@ -267,7 +267,33 @@ Git history, so the key would have to be revoked and rotated.
 
 ---
 
-## 7. Learning log
+## 7. Checkpoint 2
+
+**Q1. For each AI feature: workflow or agent, and why?**
+
+Both are workflows. Code decides every step: fetch the lesson, build the
+prompt, call the model, parse JSON, validate, retry once, render. The model
+never chooses a next action or a tool. An agent would add variability and cost
+with nothing to decide. The optional evaluator is also a workflow.
+
+**Q2. What does 1,000 runs a day cost? Which call is most expensive, and can
+it be smaller?**
+
+Using verified `deepseek-flash` peak pricing (input $0.30, output $1.20 per
+1M tokens) and about 3k input + 3.5k output per lesson for both calls:
+roughly $4–$8 per day, $126–$252 per month; half at off-peak. The lesson
+generator is the most expensive because its output is largest. It can be made
+smaller by capping lesson text and section count, not by splitting into
+several calls.
+
+**Q3. Which AI call would you remove entirely if you had to, and what would
+replace it?**
+
+The evaluator. Human review with a checklist plus automated structural checks
+covers most of its value. Removing either generator would remove the product's
+purpose.
+
+## 8. Learning log
 
 - **Git renames are inferred.** Git stores snapshots; it reports `R` when a
   file's content matches at a new path. A copy shows as a new file instead.
