@@ -80,13 +80,16 @@ tracks (84)
   -> course_lessons (16,973)
 ```
 
-Lesson body: `course_lessons.content` (`longtext`). `course_lessons.html_url`
-also exists and may hold a rendered copy; unverified.
+Lesson body: `course_lessons.content` (`longtext`), verified 2026-11-04 from a
+5-row Metabase sample (`samples/course_lessons_probe.csv`). The content is
+**Markdown**: headings, bold, code fences. At least one lesson embeds raw HTML
+(a Google Sheets `<iframe>`) inside a code fence. `course_lessons.html_url` is
+usually empty; when present it is a CDN filename such as `colab_<id>.html`,
+not a full URL.
 
 The chain is structurally verified. It is **not** yet verified that every link
-is populated for every track, nor what format `content` uses (HTML, markdown,
-JSON). Ordering columns (`lesson_order`, `chapter_order`, `module_order`) are
-`longtext`, probably ordered ID lists; unverified.
+is populated for every track. Ordering columns (`lesson_order`, `chapter_order`,
+`module_order`) are `longtext`, probably ordered ID lists; unverified.
 
 ---
 
@@ -94,9 +97,7 @@ JSON). Ordering columns (`lesson_order`, `chapter_order`, `module_order`) are
 
 - [ ] Which tables in `rds-rr` hold students, enrollments, cohorts, and
       completion/progress data? How does a student link to a track or module?
-- [ ] Is the lesson body in `course_lessons`, `learn_chapters`, or a components
-      table? What format is it (HTML, markdown, JSON blocks)?
-      Partly answered: `course_lessons.content` exists. Format still unverified.
+- [x] Lesson body: `course_lessons.content`, Markdown. See section 2.
 - [ ] Are the link tables (lesson ↔ chapter ↔ module ↔ track) fully populated,
       or are there orphaned rows?
 - [ ] How will we access data: direct read-only connection, Strapi API, or an
@@ -252,3 +253,6 @@ Git history, so the key would have to be revoked and rotated.
   without ever displaying it.
 - **Context is a budget.** The schema is 1.6 MB; extracting counts instead of
   reading the file keeps the context window usable for real work.
+- **Metabase CSV exports need care.** They start with a UTF-8 BOM and quote
+  thousands separators (`"6,392"`), so parse with `utf-8-sig` and convert
+  numbers explicitly.
