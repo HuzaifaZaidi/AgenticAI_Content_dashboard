@@ -56,3 +56,12 @@ class Journey:
     id: int
     name: str
     lesson_ids: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class CurriculumCounts:
+    tracks: int
+    modules: int
+    chapters: int
+    lessons: int
+

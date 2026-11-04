@@ -5,7 +5,15 @@ The UI only renders; these functions can be tested without a browser.
 
 from __future__ import annotations
 
-from dashboard.models import Chapter, Journey, Lesson, LessonSummary, Module, Track
+from dashboard.models import (
+    Chapter,
+    CurriculumCounts,
+    Journey,
+    Lesson,
+    LessonSummary,
+    Module,
+    Track,
+)
 from dashboard.repositories.base import CurriculumRepository
 
 
@@ -15,6 +23,9 @@ class ExplorerService:
 
     def list_tracks(self) -> list[Track]:
         return self._repo.list_tracks()
+
+    def counts(self) -> CurriculumCounts:
+        return self._repo.counts()
 
     def list_modules(self, track_id: int) -> list[Module]:
         return self._repo.list_modules(track_id)

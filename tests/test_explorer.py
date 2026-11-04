@@ -51,22 +51,45 @@ def test_journeys_for_track_returns_derived_matches(service):
     ]
 
 
+def test_counts_come_from_one_repository_call(service):
+    counts = service.counts()
+    assert (counts.tracks, counts.modules, counts.chapters, counts.lessons) == (
+        2,
+        3,
+        4,
+        6,
+    )
+
+
 def test_app_starts_without_exception():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     assert not app.exception
     assert app.title[0].value == "Program Internal Dashboard"
-    assert app.sidebar.selectbox[0].label == "Track"
-    assert app.sidebar.selectbox[0].value.name == "Data Science"
+    assert [metric.label for metric in app.metric] == [
+        "Tracks",
+        "Modules",
+        "Chapters",
+        "Lessons",
+    ]
+    assert [metric.value for metric in app.metric] == ["2", "3", "4", "6"]
+    assert app.sidebar.radio(key="nav").value == "Generate Content"
 
 
-def test_app_shows_selected_lesson():
+def test_generate_page_is_preview_only():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    app.sidebar.selectbox(key="track").select("Data Science").run()
-    assert not app.exception
+    assert app.selectbox(key="track_generate").value.name == "Data Science"
+    assert app.selectbox(key="level_generate").disabled is True
+    assert app.button(key="generate_button").disabled is True
+    assert app.button(key="download_button").disabled is True
 
+
+def test_explorer_page_shows_selected_lesson():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.sidebar.radio(key="nav").set_value("Curriculum Explorer").run()
+
+    assert not app.exception
     assert app.header[0].value == "Python Basics Review"
-    assert "Python Basics Review" in list(
-        app.sidebar.selectbox(key="lesson_101").options
-    )
+    assert app.selectbox(key="track_explorer").value.name == "Data Science"

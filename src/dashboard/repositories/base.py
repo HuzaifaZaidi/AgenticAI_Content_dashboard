@@ -9,7 +9,15 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from dashboard.models import Chapter, Journey, Lesson, LessonSummary, Module, Track
+from dashboard.models import (
+    Chapter,
+    CurriculumCounts,
+    Journey,
+    Lesson,
+    LessonSummary,
+    Module,
+    Track,
+)
 
 
 class NotFoundError(Exception):
@@ -18,6 +26,10 @@ class NotFoundError(Exception):
 
 class CurriculumRepository(Protocol):
     def list_tracks(self) -> list[Track]: ...
+
+    def counts(self) -> CurriculumCounts:
+        """Aggregate counts for the dashboard header. One call, not N+1."""
+        ...
 
     def list_modules(self, track_id: int) -> list[Module]: ...
 

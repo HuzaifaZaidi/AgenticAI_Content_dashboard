@@ -9,7 +9,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from dashboard.models import Chapter, Journey, Lesson, LessonSummary, Module, Track
+from dashboard.models import (
+    Chapter,
+    CurriculumCounts,
+    Journey,
+    Lesson,
+    LessonSummary,
+    Module,
+    Track,
+)
 from dashboard.repositories.base import NotFoundError
 
 
@@ -75,6 +83,14 @@ class SampleCurriculumRepository:
 
     def list_tracks(self) -> list[Track]:
         return sorted(self._tracks.values(), key=lambda track: track.name)
+
+    def counts(self) -> CurriculumCounts:
+        return CurriculumCounts(
+            tracks=len(self._tracks),
+            modules=len(self._modules),
+            chapters=len(self._chapters),
+            lessons=len(self._lessons),
+        )
 
     def list_modules(self, track_id: int) -> list[Module]:
         if track_id not in self._tracks:

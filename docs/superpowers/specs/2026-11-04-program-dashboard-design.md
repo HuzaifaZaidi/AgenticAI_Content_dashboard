@@ -245,11 +245,30 @@ SQLite is in the standard library, needs no server, and is transactional.
 
 ## 11. UI
 
-- **Explorer:** sidebar lists tracks as the root; expanding a track shows
-  modules, chapters, and lessons. A side panel shows the journeys that include
-  the selected track, labelled derived. Selecting a lesson shows its name,
-  path, and Markdown source.
-- **Review:** tabs for Preview, Edit, Validate, Export.
+Layout follows the three-pane studio format requested on 2026-11-05.
+
+- **Sidebar:** navigation (Generate Content, Curriculum Explorer, Saved
+  Outputs, History & Logs, Settings). Saved Outputs and History are
+  placeholders until P9.
+- **Header:** title, subtitle, and four metrics (tracks, modules, chapters,
+  lessons) served by one repository call.
+- **Generate Content:** three columns.
+  - Curriculum: search plus lazy cascade (track → module → chapter → lesson),
+    and the derived journey panel.
+  - Generate with AI: selected lesson card, content level fixed to Lesson,
+    artifact checkboxes, options (question count, difficulty, tone), and a
+    disabled Generate button until P6.
+  - Generated Output: Edit and Download (disabled), then HTML and Quiz tabs.
+- **Curriculum Explorer:** curriculum pane plus lesson view with Rendered and
+  Source tabs.
+- **Content level:** lesson only in the MVP. Module and chapter generation are
+  out of scope.
+- **Streamlit limits:** there is no native tree widget. The cascade is used
+  instead of an expandable tree so that 84 tracks and 16,973 lessons are never
+  loaded eagerly.
+
+Review and export behavior is unchanged:
+
 - Preview renders sanitized HTML inside a sandboxed iframe.
 - Download buttons produce a standalone `.html` file and the TMC `.xlsx`.
 - Human approval is required before export is enabled.
