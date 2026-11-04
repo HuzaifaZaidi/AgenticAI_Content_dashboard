@@ -316,7 +316,7 @@ purpose.
 
 - [x] P1 Skeleton: config, placeholder app, 4 tests passing
 - [x] P2 Models and sample repository (15 tests total)
-- [ ] P3 Explorer UI (track-first)
+- [x] P3 Explorer UI (track-first, 21 tests total)
 - [ ] P4 Lesson view
 - [ ] P5 AI provider interface
 - [ ] P6 Lesson generator
