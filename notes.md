@@ -309,3 +309,18 @@ purpose.
 - **Metabase CSV exports need care.** They start with a UTF-8 BOM and quote
   thousands separators (`"6,392"`), so parse with `utf-8-sig` and convert
   numbers explicitly.
+
+---
+
+## 9. Build progress (Phase 3)
+
+- [x] P1 Skeleton: config, placeholder app, 4 tests passing
+- [ ] P2 Models and sample repository
+- [ ] P3 Explorer UI (track-first)
+- [ ] P4 Lesson view
+- [ ] P5 AI provider interface
+- [ ] P6 Lesson generator
+- [ ] P7 Quiz generator
+- [ ] P8 Export (HTML + TMC Excel)
+- [ ] P9 Persistence and approval
+- [ ] P10 Evaluation harness

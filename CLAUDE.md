@@ -7,7 +7,7 @@ explore the existing curriculum, understand student journeys, and generate
 reviewable HTML lessons and MCQ quizzes using DeepSeek. Source data is
 read-only. Nothing is published back to Strapi.
 
-Current phase: Phase 0 (setup), then Phase 1 (understand and brainstorm).
+Current phase: Phase 3 (build). Design and plan are in `docs/superpowers/`.
 See `notes.md` for decisions, verified facts, and open questions. Update it
 whenever a decision is made.
 
@@ -44,8 +44,19 @@ whenever a decision is made.
 
 ## Commands
 
-Not defined yet. The application does not exist. Do not guess install, run, or
-test commands; define them in Phase 3 and update this section.
+```bash
+# Install (once)
+python -m venv .venv
+.venv/Scripts/python.exe -m pip install -e ".[dev]"
+
+# Run the app
+.venv/Scripts/python.exe -m streamlit run app.py
+
+# Test
+.venv/Scripts/python.exe -m pytest -q
+```
+
+Never install packages globally. Never commit `.env` or `.venv`.
 
 ## Claude Code setup status
 
