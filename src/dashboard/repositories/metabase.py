@@ -215,12 +215,6 @@ class MetabaseCurriculumRepository:
             self._chapter_module[chapter_id]
             for chapter_id in self._visible_chapters
         }
-        self._visible_tracks = {
-            track_id
-            for module_id in self._visible_modules
-            for track_id in self._module_tracks.get(module_id, set())
-        }
-
         track_content: dict[int, set[int]] = {}
         for track_id, content_id in track_content_rows:
             track_content.setdefault(int(content_id), set()).add(
@@ -228,9 +222,13 @@ class MetabaseCurriculumRepository:
             )
         self._course_tracks: dict[int, set[int]] = {}
         for content_id, track_ids in track_content.items():
-            visible = track_ids & self._visible_tracks
-            if visible:
-                self._course_tracks[content_id] = visible
+            linked = {
+                track_id
+                for track_id in track_ids
+                if track_id in self._track_name
+            }
+            if linked:
+                self._course_tracks[content_id] = linked
 
         cohort_meta = {str(row[0]): row for row in cohort_rows}
         component_cohort = {
@@ -261,8 +259,8 @@ class MetabaseCurriculumRepository:
                     (meta[1] if meta and meta[1] else component_name)
                     or cohort_id
                 )
-                course_type = (meta[3] if meta else "") or ""
-                start_date = _date_str(meta[4]) if meta else ""
+                course_type = (meta[2] if meta else "") or ""
+                start_date = _date_str(meta[3]) if meta else ""
                 for content_id in content_ids:
                     course_cohorts.setdefault(content_id, {}).setdefault(
                         cohort_id,

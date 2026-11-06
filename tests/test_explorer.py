@@ -304,6 +304,71 @@ def test_duplicate_track_names_show_type_and_id():
     )
 
 
+def test_track_without_authored_lessons_shows_a_note():
+    def app_fn():
+        from dashboard.models import (
+            Chapter,
+            Cohort,
+            Course,
+            CurriculumCounts,
+            LessonSummary,
+            Module,
+            Track,
+        )
+        from dashboard.services.explorer import ExplorerService
+        from dashboard.ui.curriculum import render_curriculum
+
+        class Repo:
+            def list_courses(self):
+                return [Course(id=1, name="Course")]
+
+            def list_cohorts(self, course_id):
+                return [Cohort(id="c1", name="Cohort", course_id=course_id)]
+
+            def get_course(self, course_id):
+                return Course(id=course_id, name="Course")
+
+            def counts(self):
+                return CurriculumCounts(1, 1, 1, 0, 0, 0)
+
+            def list_tracks(self, course_id):
+                return [
+                    Track(
+                        id=2,
+                        course_id=course_id,
+                        name="Empty Track",
+                        track_type="foundation",
+                    )
+                ]
+
+            def list_modules(self, track_id):
+                return []
+
+            def list_chapters(self, module_id):
+                return [Chapter(id=1, module_id=module_id, name="Chapter")]
+
+            def list_lessons(self, chapter_id):
+                return [
+                    LessonSummary(id=1, chapter_id=chapter_id, name="Lesson")
+                ]
+
+            def list_lesson_activities(self, lesson_id):
+                return []
+
+            def list_journeys_for_track(self, track_id):
+                return []
+
+        render_curriculum(ExplorerService(Repo()), provider=None)
+
+    app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app.button(key="tree_track_2").click().run()
+
+    assert not app.exception
+    assert any(
+        "No authored lessons yet." in item.value for item in app.caption
+    )
+
+
 def test_duplicate_course_names_show_id():
     def app_fn():
         from dashboard.models import (

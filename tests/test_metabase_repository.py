@@ -23,8 +23,8 @@ class FakeMetabaseClient:
 def make_repo():
     responses = {
         "FROM cohort": [
-            ["c1", "Cohort A", 33, "data-science", "2025-01-10"],
-            ["c2", "Cohort B", 60, "web3", "2025-02-10"],
+            ["c1", "Cohort A", "data-science", "2025-01-10"],
+            ["c2", "Cohort B", "web3", "2025-02-10"],
         ],
         "FROM components_course_cohorts": [
             [1, "c1", "Cohort A"],
@@ -53,6 +53,7 @@ def make_repo():
             [65, 2],
             [66, 2],
             [68, 2],
+            [69, 2],
             [70, 3],
         ],
         "FROM tracks": [
@@ -64,6 +65,7 @@ def make_repo():
             [65, "Data", "foundation", "t65", "m65"],
             [66, "Agentic", "industry", "t66", "m66"],
             [68, "Unordered Track", "industry", "t68", "m68"],
+            [69, "Zzz Empty Track", "foundation", "t69", ""],
             [70, "Other Content Track", "foundation", "t70", "m70"],
         ],
         "SELECT id, name, slug, chapter_order FROM course_modules": [
@@ -190,8 +192,16 @@ def test_only_tracks_linked_to_the_course_content_are_returned():
         65,
         66,
         68,
+        69,
     ]
     assert 33 not in [track.id for track in repo.list_tracks(2)]
+
+
+def test_linked_track_without_authored_lessons_is_still_listed():
+    repo, _ = make_repo()
+
+    assert 69 in [track.id for track in repo.list_tracks(2)]
+    assert repo.list_modules(69) == []
 
 
 def test_obsolete_track_order_slugs_are_ignored():
@@ -204,14 +214,15 @@ def test_obsolete_track_order_slugs_are_ignored():
         65,
         66,
         68,
+        69,
     ]
 
 
 def test_unlisted_tracks_fall_back_after_ordered_tracks():
     repo, _ = make_repo()
 
-    # 68 has slug t68, which is absent from track_order.
-    assert [track.id for track in repo.list_tracks(2)][-1] == 68
+    # 68 and 69 have slugs absent from track_order, so they sort last by name.
+    assert [track.id for track in repo.list_tracks(2)][-2:] == [68, 69]
 
 
 def test_duplicate_track_names_keep_distinct_ids():
@@ -290,7 +301,7 @@ def test_counts_are_reachable_only():
     assert repo.counts() == CurriculumCounts(
         cohorts=3,
         courses=2,
-        tracks=7,
+        tracks=8,
         modules=7,
         chapters=7,
         lessons=7,

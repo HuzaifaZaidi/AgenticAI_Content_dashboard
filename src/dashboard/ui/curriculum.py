@@ -208,6 +208,8 @@ def render_tree(
             continue
 
         modules = loader.modules(track.id, expanded)
+        if f"track:{track.id}" in expanded and not modules:
+            st.caption("No authored lessons yet.")
         for module in modules:
             if not _toggle_row(
                 2,
