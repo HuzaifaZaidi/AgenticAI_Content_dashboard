@@ -34,7 +34,7 @@ from dashboard.services.sources import SourceResolver
 from dashboard.services.tree import TreeLoader
 from dashboard.storage.db import GenerationStore
 
-COHORT_KEY = "filter_cohort"
+COHORT_KEY_PREFIX = "filter_cohort"
 COURSE_KEY = "filter_course"
 FIND_COHORT_KEY = "find_cohort"
 LAST_FIND_KEY = "last_find_cohort"
@@ -49,6 +49,11 @@ UNASSIGNED_COURSE = Course(
     name="Cohorts without a verified curriculum",
 )
 COHORT_PLACEHOLDER = "— choose a cohort —"
+
+
+def _cohort_key(course_id: int) -> str:
+    """Course-specific widget key: a course switch creates a fresh widget."""
+    return f"{COHORT_KEY_PREFIX}_{course_id}"
 
 
 def _indented_button(
@@ -560,7 +565,7 @@ def render_curriculum(
     if finder is not None and st.session_state.get(LAST_FIND_KEY) != finder:
         found_course, found_cohort = finder
         st.session_state[COURSE_KEY] = found_course
-        st.session_state[COHORT_KEY] = found_cohort
+        st.session_state[_cohort_key(found_course.id)] = found_cohort
         st.session_state[ACTIVE_COURSE_KEY] = found_course.id
         st.session_state[ACTIVE_COHORT_KEY] = (
             found_course.id,
@@ -582,7 +587,7 @@ def render_curriculum(
         st.session_state[ACTIVE_COURSE_KEY] = course.id
         st.session_state[EXPANDED_KEY] = set()
         st.session_state[SELECTED_KEY] = None
-        st.session_state.pop(COHORT_KEY, None)
+        st.session_state.pop(_cohort_key(course.id), None)
         st.session_state[CLEAR_FIND_KEY] = True
         st.rerun()
 
@@ -601,7 +606,7 @@ def render_curriculum(
         format_func=lambda item: (
             COHORT_PLACEHOLDER if item is None else item.name
         ),
-        key=COHORT_KEY,
+        key=_cohort_key(course.id),
     )
     if cohort is None:
         st.session_state.pop(ACTIVE_COHORT_KEY, None)

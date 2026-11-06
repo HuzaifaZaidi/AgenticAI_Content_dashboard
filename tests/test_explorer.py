@@ -30,9 +30,13 @@ def service():
     return ExplorerService(SampleCurriculumRepository.from_file(SAMPLE))
 
 
-def choose_cohort(app, index=1):
+def cohort_key(course_id=1):
+    return f"filter_cohort_{course_id}"
+
+
+def choose_cohort(app, index=1, course_id=1):
     """Pick a real cohort; index 0 is the placeholder."""
-    app.selectbox(key="filter_cohort").select_index(index).run()
+    app.selectbox(key=cohort_key(course_id)).select_index(index).run()
     return app
 
 
@@ -133,8 +137,8 @@ def test_app_starts_with_a_cohort_placeholder():
         app.selectbox(key="filter_course").value.name
         == "MS in Computer Science"
     )
-    assert app.selectbox(key="filter_cohort").value is None
-    assert list(app.selectbox(key="filter_cohort").options)[0] == (
+    assert app.selectbox(key=cohort_key(1)).value is None
+    assert list(app.selectbox(key=cohort_key(1)).options)[0] == (
         "— choose a cohort —"
     )
     assert "tree_track_1" not in [button.key for button in app.button]
@@ -214,7 +218,7 @@ def test_switching_cohorts_clears_expansion_and_selection():
     app.button(key="tree_chapter_1_10_101").click().run()
     app.button(key="tree_lesson_1_10_101_1010").click().run()
 
-    app.selectbox(key="filter_cohort").select_index(2).run()
+    app.selectbox(key=cohort_key(1)).select_index(2).run()
 
     assert any("MS in Computer Science" in item.value for item in app.markdown)
     assert "tree_module_1_10" not in [button.key for button in app.button]
@@ -233,11 +237,11 @@ def test_switching_courses_filters_cohorts_and_clears_selection():
         app.selectbox(key="filter_course").value.name
         == "Web Development Program"
     )
-    assert list(app.selectbox(key="filter_cohort").options) == [
+    assert list(app.selectbox(key=cohort_key(2)).options) == [
         "— choose a cohort —",
         "Web Dev Jan 2025",
     ]
-    assert app.selectbox(key="filter_cohort").value is None
+    assert app.selectbox(key=cohort_key(2)).value is None
     assert "tree_module_1_10" not in [button.key for button in app.button]
     assert any("Select a cohort" in item.value for item in app.info)
 
@@ -617,7 +621,7 @@ def test_empty_cohorts_are_not_in_the_selector():
         "Web Development Program",
         "Cohorts without a verified curriculum",
     ]
-    assert list(app.selectbox(key="filter_cohort").options) == [
+    assert list(app.selectbox(key=cohort_key(1)).options) == [
         "— choose a cohort —",
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
@@ -632,13 +636,13 @@ def test_unassigned_cohorts_are_visible_in_their_own_group():
         options.index("Cohorts without a verified curriculum")
     ).run()
 
-    assert list(app.selectbox(key="filter_cohort").options) == [
+    assert list(app.selectbox(key=cohort_key(0)).options) == [
         "— choose a cohort —",
         "Legacy Cohort",
         "Empty Batch",
     ]
-    assert app.selectbox(key="filter_cohort").value is None
-    app.selectbox(key="filter_cohort").select_index(1).run()
+    assert app.selectbox(key=cohort_key(0)).value is None
+    app.selectbox(key=cohort_key(0)).select_index(1).run()
     assert any(
         "no reachable curriculum" in item.value.lower() for item in app.info
     )
@@ -659,7 +663,7 @@ def test_find_a_cohort_sets_its_course_and_cohort():
         app.selectbox(key="filter_course").value.name
         == "Web Development Program"
     )
-    assert app.selectbox(key="filter_cohort").value.name == "Web Dev Jan 2025"
+    assert app.selectbox(key=cohort_key(2)).value.name == "Web Dev Jan 2025"
 
 
 def test_find_a_cohort_sets_a_cohort_in_the_same_course():
@@ -676,7 +680,7 @@ def test_find_a_cohort_sets_a_cohort_in_the_same_course():
         app.selectbox(key="filter_course").value.name
         == "MS in Computer Science"
     )
-    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+    assert app.selectbox(key=cohort_key(1)).value.name == "MS-CS Jan 2025"
 
 
 def test_manual_cohort_change_clears_the_finder_selection():
@@ -688,11 +692,11 @@ def test_manual_cohort_change_clears_the_finder_selection():
         label for label in labels if label.startswith("MS-CS Jan 2025")
     )
     app.selectbox(key="find_cohort").select_index(labels.index(target)).run()
-    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+    assert app.selectbox(key=cohort_key(1)).value.name == "MS-CS Jan 2025"
 
     # Options are [placeholder, MS-CS Feb 2025, MS-CS Jan 2025].
-    app.selectbox(key="filter_cohort").select_index(1).run()
-    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
+    app.selectbox(key=cohort_key(1)).select_index(1).run()
+    assert app.selectbox(key=cohort_key(1)).value.name == "MS-CS Feb 2025"
     assert app.selectbox(key="find_cohort").value is None
 
     labels = list(app.selectbox(key="find_cohort").options)
@@ -700,7 +704,7 @@ def test_manual_cohort_change_clears_the_finder_selection():
         label for label in labels if label.startswith("MS-CS Jan 2025")
     )
     app.selectbox(key="find_cohort").select_index(labels.index(target)).run()
-    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+    assert app.selectbox(key=cohort_key(1)).value.name == "MS-CS Jan 2025"
 
 
 def test_choosing_the_cohort_placeholder_clears_the_finder():
@@ -712,11 +716,11 @@ def test_choosing_the_cohort_placeholder_clears_the_finder():
         label for label in labels if label.startswith("MS-CS Jan 2025")
     )
     finder.select_index(labels.index(target)).run()
-    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+    assert app.selectbox(key=cohort_key(1)).value.name == "MS-CS Jan 2025"
 
-    app.selectbox(key="filter_cohort").select_index(0).run()
+    app.selectbox(key=cohort_key(1)).select_index(0).run()
 
-    assert app.selectbox(key="filter_cohort").value is None
+    assert app.selectbox(key=cohort_key(1)).value is None
     assert app.selectbox(key="find_cohort").value is None
 
 
@@ -734,7 +738,7 @@ def test_find_a_cohort_can_reach_an_unassigned_cohort():
         app.selectbox(key="filter_course").value.name
         == "Cohorts without a verified curriculum"
     )
-    assert app.selectbox(key="filter_cohort").value.name == "Empty Batch"
+    assert app.selectbox(key=cohort_key(0)).value.name == "Empty Batch"
 
 
 def test_shared_nodes_across_expanded_tracks_get_unique_keys():
@@ -827,7 +831,7 @@ def test_empty_nodes_are_not_rendered():
     )
 
     app.selectbox(key="filter_course").select_index(1).run()
-    app.selectbox(key="filter_cohort").select_index(1).run()
+    app.selectbox(key=cohort_key(2)).select_index(1).run()
     app.button(key="tree_track_2").click().run()
     assert "tree_module_2_21" not in [button.key for button in app.button]
 

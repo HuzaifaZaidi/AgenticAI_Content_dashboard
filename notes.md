@@ -485,6 +485,13 @@ purpose.
   22 cohorts have no verified course content. Hiding them looked like a bug;
   inventing a course would be dishonest. A separate group with an explanation
   keeps them discoverable without fabricating a relationship.
+- **Dependent selectboxes need a widget key that changes with the parent.**
+  Popping the cohort session-state entry did not reliably clear the value the
+  browser displayed when the course changed; a cohort from another course could
+  remain visible (observed live: course `Full Stack Web Development · #18`
+  showing `Cohort Novelty`, which belongs to courses #3 and #9). Keying the
+  cohort widget by course id (`filter_cohort_<id>`) forces a fresh widget and
+  the placeholder on every course change.
 
 ---
 
