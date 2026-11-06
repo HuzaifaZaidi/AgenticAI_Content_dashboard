@@ -113,6 +113,27 @@ least one track, ranging from 1 to 47 tracks and 12 to 1,087 lessons. The other
 This is a derived grouping. It must never be presented as an explicit
 assignment made by the curriculum team.
 
+### Cohort and course mapping (verified 2026-11-05)
+
+`rds-rr:cohort` has 638 rows and is described as "A batch of a programme.
+`courseId` = Strapi `tracks.id`." The declared relation
+`cohort.courseId -> rds-rr-strapi:tracks.id` is kind `cross-db` with the note
+"checked: 100% of a 2,000-row sample matched". `courseId` is nullable (3% null
+in the sample profile), so those cohorts have no course.
+
+There is no cohort-to-track link table. Every other `cohortId` column in the
+schema sits on a learner-level table (`user_subscription`,
+`user_progress_table`, `coaches`, etc.).
+
+Tracks group into programmes: `rds-rr-strapi:tracks_program_name_links`
+(193 rows; 84 distinct tracks, 5 programmes; both columns are declared FKs) and
+into track categories: `tracks_track_category_links` (72 rows; 72 distinct
+tracks, 19 categories).
+
+The chain below tracks remains the verified one above. The course -> tracks
+grouping used by the dashboard is derived from the track's `programme`, not a
+declared cohort/course assignment.
+
 ---
 
 ## 3. Open questions to verify (do not invent answers)
@@ -124,7 +145,13 @@ assignment made by the curriculum team.
       or are there orphaned rows?
 - [ ] How will we access data: direct read-only connection, Strapi API, or an
       approved MCP server? Credentials and network access are not yet granted.
-- [ ] What does "cohort" mean in this data model versus a Strapi `batch`?
+- [x] What does "cohort" mean in this data model versus a Strapi `batch`?
+      `rds-rr:cohort` is a batch; `courseId` points to `tracks.id`. See
+      section 2.
+- [ ] Does a cohort's course row map to exactly one `programme`, or several?
+      `tracks_program_name_links` has 193 rows for 84 tracks and 5 programmes.
+- [ ] Are all four curriculum link tables populated for every track, or are
+      there orphaned rows? This still needs live data.
 
 ---
 
@@ -150,6 +177,7 @@ Numbered so we can reference them later.
 | D-014 | 2026-11-05 | Adopt a three-pane studio layout (curriculum / generate / output) within Streamlit; generation is lesson-level only | Matches the requested UI format while staying within Streamlit limits. Module and chapter generation remain out of scope |
 | D-015 | 2026-11-05 | Revise the layout to a cascading filter bar, lessons list, and one generation panel with Original/HTML/Quiz tabs | Closer to the requested workflow: choose a path once, see sibling lessons, compare source and output in one place. Supersedes D-014 |
 | D-016 | 2026-11-05 | Hook is a text-level PreToolUse guard for global pip, `.env` staging/reading, and commits with `.env` staged | Instructions can be ignored; a hook cannot. Text matching has false positives, accepted in exchange for deterministic protection |
+| D-017 | 2026-11-06 | Cohort-first lazy tree: Cohort -> Course -> Tracks -> Modules -> Chapters -> Lessons. Course is 1:1 with the cohort; course -> tracks is derived from the track's programme and labelled derived. Pure Streamlit tree; generation stays lesson-level | One cohort is one batch enrolled in one course. `cohort.courseId` is the only verified cohort link; `programme` is the only declared grouping of tracks. Supersedes D-013 and D-015. Design: `docs/superpowers/specs/2026-11-05-cohort-first-tree-design.md` |
 
 ---
 
@@ -328,6 +356,7 @@ purpose.
 - [x] P1 Skeleton: config, placeholder app, 4 tests passing
 - [x] P2 Models and sample repository (15 tests total)
 - [x] P3 Explorer UI (track-first, 21 tests total)
+- [ ] P3b Cohort-first lazy tree (design approved 2026-11-06)
 - [ ] P4 Lesson view
 - [x] P5 AI provider interface (31 tests total)
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
