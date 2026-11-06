@@ -22,6 +22,7 @@ from dashboard.models import (
 )
 from dashboard.services.explorer import ExplorerService
 from dashboard.services.lesson_generator import GenerationError, generate_lesson
+from dashboard.services.quiz_generator import QuizGenerationError, generate_quiz
 from dashboard.services.sources import SourceResolver
 from dashboard.services.tree import TreeLoader
 
@@ -65,6 +66,21 @@ def _track_label(track: Track) -> str:
         parts.append(track.track_type)
     parts.append(f"#{track.id}")
     return " · ".join(parts)
+
+
+def render_quiz(doc) -> None:
+    for number, question in enumerate(doc.questions, start=1):
+        with st.expander(f"Q{number}. {question.question}", expanded=number == 1):
+            for index, option in enumerate(question.options):
+                st.markdown(f"{chr(65 + index)}. {option}")
+            correct_letter = chr(65 + question.correct_index)
+            st.success(
+                f"Correct: {correct_letter}. "
+                f"{question.options[question.correct_index]}"
+            )
+            st.caption(f"If correct: {question.correct_explanation}")
+            st.caption(f"If incorrect: {question.incorrect_explanation}")
+            st.caption(f"Difficulty: {question.difficulty}")
 
 
 def _resolve_source(service: ExplorerService, resolver: SourceResolver, lesson_id: int):
@@ -214,13 +230,15 @@ def render_generation_panel(
     generate_html = left.checkbox(
         "HTML Lesson (Learning Material)", value=True, key="option_html"
     )
-    right.checkbox("MCQ Quiz", value=True, key="option_quiz")
+    generate_quiz_selected = right.checkbox(
+        "MCQ Quiz", value=True, key="option_quiz"
+    )
 
     questions_col, difficulty_col, button_col = st.columns([1, 1, 1.2])
-    questions_col.selectbox(
+    question_count = questions_col.selectbox(
         "Number of Questions", [5, 8, 10], index=1, key="option_questions"
     )
-    difficulty_col.selectbox(
+    difficulty_label = difficulty_col.selectbox(
         "Difficulty Level",
         ["Beginner", "Intermediate", "Advanced", "Mixed"],
         index=3,
@@ -238,8 +256,8 @@ def render_generation_panel(
         st.caption("Set DEEPSEEK_API_KEY in .env to enable generation.")
 
     if clicked:
-        if not generate_html:
-            st.info("Quiz generation arrives in P7.")
+        if not generate_html and not generate_quiz_selected:
+            st.info("Select HTML, quiz, or both.")
         else:
             with st.spinner("Loading source..."):
                 try:
@@ -257,24 +275,50 @@ def render_generation_panel(
                     elif not resolved.text.strip():
                         st.error("This lesson has no usable source.")
                     else:
-                        with st.spinner("Generating lesson..."):
-                            try:
-                                result = generate_lesson(
-                                    provider,
-                                    source,
-                                    track_name=path.track.name,
-                                    module_name=path.module.name,
-                                    chapter_name=path.chapter.name,
-                                    source_text=resolved.text,
-                                )
-                            except GenerationError as exc:
-                                st.error(str(exc))
-                            else:
-                                st.session_state["generated_lesson"] = {
-                                    "lesson_id": lesson.id,
-                                    "result": result,
-                                    "source_kind": resolved.kind,
-                                }
+                        st.session_state.pop("generated_lesson", None)
+                        st.session_state.pop("generated_quiz", None)
+
+                        if generate_html:
+                            with st.spinner("Generating lesson..."):
+                                try:
+                                    result = generate_lesson(
+                                        provider,
+                                        source,
+                                        track_name=path.track.name,
+                                        module_name=path.module.name,
+                                        chapter_name=path.chapter.name,
+                                        source_text=resolved.text,
+                                    )
+                                except GenerationError as exc:
+                                    st.error(str(exc))
+                                else:
+                                    st.session_state["generated_lesson"] = {
+                                        "lesson_id": lesson.id,
+                                        "result": result,
+                                        "source_kind": resolved.kind,
+                                    }
+
+                        if generate_quiz_selected:
+                            with st.spinner("Generating quiz..."):
+                                try:
+                                    quiz = generate_quiz(
+                                        provider,
+                                        source,
+                                        track_name=path.track.name,
+                                        module_name=path.module.name,
+                                        chapter_name=path.chapter.name,
+                                        source_text=resolved.text,
+                                        question_count=question_count,
+                                        difficulty=difficulty_label.lower(),
+                                    )
+                                except QuizGenerationError as exc:
+                                    st.error(str(exc))
+                                else:
+                                    st.session_state["generated_quiz"] = {
+                                        "lesson_id": lesson.id,
+                                        "result": quiz,
+                                        "source_kind": resolved.kind,
+                                    }
 
     html_tab, quiz_tab = st.tabs(["Generated HTML", "Generated Quiz"])
 
@@ -297,7 +341,19 @@ def render_generation_panel(
         download_col.button("Download", disabled=True, key="download_html_button")
 
     with quiz_tab:
-        st.info("Select Generate Content to create the MCQ quiz.")
+        generated = st.session_state.get("generated_quiz")
+        if generated and generated["lesson_id"] == lesson.id:
+            result = generated["result"]
+            source_kind = generated.get("source_kind")
+            suffix = f" · source {source_kind}" if source_kind else ""
+            st.caption(
+                f"{result.model} · {result.prompt_version} · "
+                f"{result.tokens_in or 0} in / {result.tokens_out or 0} out tokens"
+                f"{suffix}"
+            )
+            render_quiz(result.doc)
+        else:
+            st.info("Select Generate Content to create the MCQ quiz.")
         edit_col, download_col, _ = st.columns([1, 1, 3])
         edit_col.button("Edit", disabled=True, key="edit_quiz_button")
         download_col.button("Download", disabled=True, key="download_quiz_button")

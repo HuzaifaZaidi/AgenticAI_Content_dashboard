@@ -189,6 +189,7 @@ Numbered so we can reference them later.
 | D-018 | 2026-11-06 | Hide empty curriculum nodes; no per-node empty messages. A lesson is usable if it has Markdown, any source link (video, HTML, code, gist, Colab, notebook, discussion), or a linked activity (assessment, assignment, coding test, project). Repositories return only nodes whose subtree has a usable lesson | User requirement: no empty tracks/modules/chapters/lessons in the UI. The schema's sampled profile shows many lessons are video- or quiz-only, so filtering on Markdown alone would hide real lessons |
 | D-019 | 2026-11-06 | Structure-only UI: selecting a lesson loads no content. On Generate, fetch the lesson, activities, and resolve the best source, then generate from the resolved text. Original content is never rendered. Resolved sources are cached for the session | Selection was fetching content, links, and external pages on every rerun before the user asked for anything. Lazy loading makes selection instant and puts all cost behind the explicit action |
 | D-020 | 2026-11-06 | Repository factory: live Metabase when `METABASE_URL` and `METABASE_API_KEY` are set, otherwise sample; a live failure falls back to sample with a visible banner and error | Live data must never be silently replaced by fixtures. The banner keeps the data source honest. A "Reload data" button clears the cached choice after the connection is fixed |
+| D-021 | 2026-11-06 | Quiz generator enforces exactly four distinct options, one 0-based correct index, both explanations, and the requested question count; one retry then a visible error | This is the TMC contract the platform imports. A silently short or malformed quiz is worse than a retry and an explicit failure |
 
 ---
 
@@ -388,7 +389,7 @@ purpose.
 - [ ] P4 Lesson view
 - [x] P5 AI provider interface (31 tests total)
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
-- [ ] P7 Quiz generator
+- [x] P7 Quiz generator: live call 375 in / 747 out tokens for 3 questions
 - [ ] P8 Export (HTML + TMC Excel)
 - [ ] P9 Persistence and approval
 - [ ] P10 Evaluation harness
