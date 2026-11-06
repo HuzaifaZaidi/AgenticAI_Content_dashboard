@@ -607,6 +607,9 @@ def render_curriculum(
         st.session_state.pop(ACTIVE_COHORT_KEY, None)
         st.session_state[EXPANDED_KEY] = set()
         st.session_state[SELECTED_KEY] = None
+        if st.session_state.get(FIND_COHORT_KEY) is not None:
+            st.session_state[CLEAR_FIND_KEY] = True
+            st.rerun()
     elif st.session_state.get(ACTIVE_COHORT_KEY) != (course.id, cohort.id):
         st.session_state[ACTIVE_COHORT_KEY] = (course.id, cohort.id)
         st.session_state[EXPANDED_KEY] = set()

@@ -703,6 +703,23 @@ def test_manual_cohort_change_clears_the_finder_selection():
     assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
 
 
+def test_choosing_the_cohort_placeholder_clears_the_finder():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    finder = app.selectbox(key="find_cohort")
+    labels = list(finder.options)
+    target = next(
+        label for label in labels if label.startswith("MS-CS Jan 2025")
+    )
+    finder.select_index(labels.index(target)).run()
+    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+
+    app.selectbox(key="filter_cohort").select_index(0).run()
+
+    assert app.selectbox(key="filter_cohort").value is None
+    assert app.selectbox(key="find_cohort").value is None
+
+
 def test_find_a_cohort_can_reach_an_unassigned_cohort():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
