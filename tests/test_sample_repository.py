@@ -13,11 +13,14 @@ def repo():
     return SampleCurriculumRepository.from_file(FIXTURE)
 
 
-def test_tracks_are_sorted_by_name(repo):
-    assert [track.name for track in repo.list_tracks()] == [
+def test_tracks_are_scoped_to_their_course(repo):
+    assert [track.name for track in repo.list_tracks(1)] == [
         "Data Science",
-        "Web Development",
+        "Empty Track",
+        "Machine Learning",
     ]
+    assert [track.name for track in repo.list_tracks(2)] == ["Web Development"]
+    assert repo.list_tracks(3) == []
 
 
 def test_modules_follow_position_order(repo):
@@ -72,7 +75,9 @@ def test_empty_journeys_never_appear(repo):
 
 def test_track_without_journeys_returns_empty_list(repo):
     data = {
-        "tracks": [{"id": 1, "name": "Empty Track"}],
+        "courses": [{"id": 1, "name": "Course"}],
+        "cohorts": [],
+        "tracks": [{"id": 1, "course_id": 1, "name": "Empty Track"}],
         "modules": [],
         "chapters": [],
         "lessons": [],
@@ -84,7 +89,9 @@ def test_track_without_journeys_returns_empty_list(repo):
 
 def test_broken_foreign_key_is_rejected():
     data = {
-        "tracks": [{"id": 1, "name": "Track"}],
+        "courses": [{"id": 1, "name": "Course"}],
+        "cohorts": [],
+        "tracks": [{"id": 1, "course_id": 1, "name": "Track"}],
         "modules": [],
         "chapters": [],
         "lessons": [
@@ -103,10 +110,85 @@ def test_broken_foreign_key_is_rejected():
 
 def test_duplicate_ids_are_rejected():
     data = {
+        "courses": [{"id": 1, "name": "Course"}],
+        "cohorts": [],
         "tracks": [
-            {"id": 1, "name": "First"},
-            {"id": 1, "name": "Second"},
+            {"id": 1, "course_id": 1, "name": "First"},
+            {"id": 1, "course_id": 1, "name": "Second"},
         ],
+        "modules": [],
+        "chapters": [],
+        "lessons": [],
+        "journeys": [],
+    }
+    with pytest.raises(ValueError, match="duplicate id"):
+        SampleCurriculumRepository(data)
+
+
+def test_cohorts_are_sorted_by_start_date_then_name(repo):
+    assert [cohort.name for cohort in repo.list_cohorts()] == [
+        "MS-CS Feb 2025",
+        "MS-CS Jan 2025",
+        "Web Dev Jan 2025",
+        "Legacy Cohort",
+        "Empty Batch",
+    ]
+
+
+def test_get_course_returns_the_course(repo):
+    assert repo.get_course(1).name == "MS in Computer Science"
+
+
+def test_unknown_course_raises(repo):
+    with pytest.raises(NotFoundError):
+        repo.get_course(999)
+    with pytest.raises(NotFoundError):
+        repo.list_tracks(999)
+
+
+def test_cohort_without_a_course_is_allowed(repo):
+    legacy = next(
+        cohort for cohort in repo.list_cohorts() if cohort.name == "Legacy Cohort"
+    )
+    assert legacy.course_id is None
+
+
+def test_track_with_missing_course_is_rejected():
+    data = {
+        "courses": [{"id": 1, "name": "Course"}],
+        "cohorts": [],
+        "tracks": [{"id": 1, "course_id": 404, "name": "Orphan"}],
+        "modules": [],
+        "chapters": [],
+        "lessons": [],
+        "journeys": [],
+    }
+    with pytest.raises(ValueError, match="missing course"):
+        SampleCurriculumRepository(data)
+
+
+def test_cohort_with_missing_course_is_rejected():
+    data = {
+        "courses": [{"id": 1, "name": "Course"}],
+        "cohorts": [{"id": "c1", "name": "Cohort", "course_id": 404}],
+        "tracks": [],
+        "modules": [],
+        "chapters": [],
+        "lessons": [],
+        "journeys": [],
+    }
+    with pytest.raises(ValueError, match="missing course"):
+        SampleCurriculumRepository(data)
+
+
+def test_duplicate_cohort_ids_are_rejected():
+    data = {
+        "courses": [{"id": 1, "name": "Course"}],
+        "cohorts": [
+            {"id": "c1", "name": "First", "course_id": 1},
+            {"id": "c1", "name": "Second", "course_id": 1},
+        ],
+        "tracks": [],
         "modules": [],
         "chapters": [],
         "lessons": [],

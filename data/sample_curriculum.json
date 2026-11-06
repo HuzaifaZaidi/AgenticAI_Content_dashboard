@@ -1,19 +1,67 @@
 {
   "_note": "SYNTHETIC fixture for development and tests. Not real AlmaBetter curriculum.",
+  "courses": [
+    {"id": 1, "name": "MS in Computer Science"},
+    {"id": 2, "name": "Web Development Program"},
+    {"id": 3, "name": "Empty Program"}
+  ],
+  "cohorts": [
+    {
+      "id": "C-2025-01",
+      "name": "MS-CS Jan 2025",
+      "course_id": 1,
+      "course_type": "data-science",
+      "start_date": "2025-01-06"
+    },
+    {
+      "id": "C-2025-02",
+      "name": "MS-CS Feb 2025",
+      "course_id": 1,
+      "course_type": "data-science",
+      "start_date": "2025-02-03"
+    },
+    {
+      "id": "C-2025-03",
+      "name": "Web Dev Jan 2025",
+      "course_id": 2,
+      "course_type": "web3",
+      "start_date": "2025-01-06"
+    },
+    {
+      "id": "C-2024-12",
+      "name": "Legacy Cohort",
+      "course_id": null,
+      "course_type": "",
+      "start_date": "2024-12-01"
+    },
+    {
+      "id": "C-2024-11",
+      "name": "Empty Batch",
+      "course_id": 3,
+      "course_type": "",
+      "start_date": "2024-11-01"
+    }
+  ],
   "tracks": [
-    {"id": 1, "name": "Data Science"},
-    {"id": 2, "name": "Web Development"}
+    {"id": 1, "course_id": 1, "name": "Data Science"},
+    {"id": 2, "course_id": 2, "name": "Web Development"},
+    {"id": 3, "course_id": 1, "name": "Machine Learning"},
+    {"id": 4, "course_id": 1, "name": "Empty Track"}
   ],
   "modules": [
     {"id": 10, "track_id": 1, "name": "Python Foundations", "position": 1},
     {"id": 11, "track_id": 1, "name": "Statistics", "position": 2},
-    {"id": 20, "track_id": 2, "name": "Web Basics", "position": 1}
+    {"id": 12, "track_id": 3, "name": "ML Foundations", "position": 1},
+    {"id": 20, "track_id": 2, "name": "Web Basics", "position": 1},
+    {"id": 21, "track_id": 2, "name": "Empty Module", "position": 2}
   ],
   "chapters": [
     {"id": 100, "module_id": 10, "name": "Advanced Python", "position": 2},
     {"id": 101, "module_id": 10, "name": "Python Basics", "position": 1},
     {"id": 110, "module_id": 11, "name": "Descriptive Statistics", "position": 1},
-    {"id": 200, "module_id": 20, "name": "HTML and CSS", "position": 1}
+    {"id": 120, "module_id": 12, "name": "ML Basics", "position": 1},
+    {"id": 200, "module_id": 20, "name": "HTML and CSS", "position": 1},
+    {"id": 201, "module_id": 20, "name": "Empty Chapter", "position": 2}
   ],
   "lessons": [
     {
@@ -55,6 +103,14 @@
       "slug": "mean-and-median",
       "position": 1,
       "content": "### Mean and Median\n\nMeasures of central tendency."
+    },
+    {
+      "id": 1200,
+      "chapter_id": 120,
+      "name": "What is Machine Learning?",
+      "slug": "what-is-machine-learning",
+      "position": 1,
+      "content": "### Machine Learning\n\nMachine learning learns patterns from data."
     },
     {
       "id": 2000,

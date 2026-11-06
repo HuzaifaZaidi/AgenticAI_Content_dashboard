@@ -11,6 +11,8 @@ from pathlib import Path
 
 from dashboard.models import (
     Chapter,
+    Cohort,
+    Course,
     CurriculumCounts,
     Journey,
     Lesson,
@@ -28,8 +30,14 @@ class SampleCurriculumRepository:
         self._chapters = self._index(data.get("chapters", []), "chapters", Chapter)
         self._lessons = self._index(data.get("lessons", []), "lessons", Lesson)
         self._journeys = self._index(data.get("journeys", []), "journeys", Journey)
+        self._courses = self._index(data.get("courses", []), "courses", Course)
+        self._cohorts = self._index(data.get("cohorts", []), "cohorts", Cohort)
 
         self._validate_links()
+
+        self._tracks_by_course: dict[int, list[Track]] = {}
+        for track in self._tracks.values():
+            self._tracks_by_course.setdefault(track.course_id, []).append(track)
 
         self._modules_by_track: dict[int, list[Module]] = {}
         for module in self._modules.values():
@@ -59,6 +67,16 @@ class SampleCurriculumRepository:
         return indexed
 
     def _validate_links(self) -> None:
+        for track in self._tracks.values():
+            if track.course_id not in self._courses:
+                raise ValueError(
+                    f"track {track.id} references missing course {track.course_id}"
+                )
+        for cohort in self._cohorts.values():
+            if cohort.course_id is not None and cohort.course_id not in self._courses:
+                raise ValueError(
+                    f"cohort {cohort.id} references missing course {cohort.course_id}"
+                )
         for module in self._modules.values():
             if module.track_id not in self._tracks:
                 raise ValueError(f"module {module.id} references missing track {module.track_id}")
@@ -81,11 +99,30 @@ class SampleCurriculumRepository:
     def _sorted(items: list) -> list:
         return sorted(items, key=lambda item: (item.position, item.name))
 
-    def list_tracks(self) -> list[Track]:
-        return sorted(self._tracks.values(), key=lambda track: track.name)
+    def list_tracks(self, course_id: int | None = None) -> list[Track]:
+        if course_id is None:
+            return sorted(self._tracks.values(), key=lambda track: track.name)
+        if course_id not in self._courses:
+            raise NotFoundError(f"course {course_id} not found")
+        return sorted(
+            self._tracks_by_course.get(course_id, []),
+            key=lambda track: track.name,
+        )
+
+    def list_cohorts(self) -> list[Cohort]:
+        by_name = sorted(self._cohorts.values(), key=lambda cohort: cohort.name)
+        return sorted(by_name, key=lambda cohort: cohort.start_date, reverse=True)
+
+    def get_course(self, course_id: int) -> Course:
+        try:
+            return self._courses[course_id]
+        except KeyError:
+            raise NotFoundError(f"course {course_id} not found") from None
 
     def counts(self) -> CurriculumCounts:
         return CurriculumCounts(
+            cohorts=len(self._cohorts),
+            courses=len(self._courses),
             tracks=len(self._tracks),
             modules=len(self._modules),
             chapters=len(self._chapters),

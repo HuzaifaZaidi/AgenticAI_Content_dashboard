@@ -18,6 +18,8 @@ def service():
 def test_service_lists_tracks(service):
     assert [track.name for track in service.list_tracks()] == [
         "Data Science",
+        "Empty Track",
+        "Machine Learning",
         "Web Development",
     ]
 
@@ -53,12 +55,14 @@ def test_journeys_for_track_returns_derived_matches(service):
 
 def test_counts_come_from_one_repository_call(service):
     counts = service.counts()
-    assert (counts.tracks, counts.modules, counts.chapters, counts.lessons) == (
-        2,
-        3,
-        4,
-        7,
-    )
+    assert (
+        counts.cohorts,
+        counts.courses,
+        counts.tracks,
+        counts.modules,
+        counts.chapters,
+        counts.lessons,
+    ) == (5, 3, 4, 5, 6, 8)
 
 
 def test_app_starts_without_exception():
@@ -67,7 +71,8 @@ def test_app_starts_without_exception():
     assert not app.exception
     assert app.title[0].value == "Program Internal Dashboard"
     assert app.sidebar.radio(key="nav").value == "Curriculum"
-    assert any("7 lessons" in caption.value for caption in app.caption)
+    assert any("5 cohorts" in caption.value for caption in app.caption)
+    assert any("8 lessons" in caption.value for caption in app.caption)
 
 
 def test_filters_cascade_from_track_to_chapter():

@@ -11,6 +11,8 @@ from typing import Protocol
 
 from dashboard.models import (
     Chapter,
+    Cohort,
+    Course,
     CurriculumCounts,
     Journey,
     Lesson,
@@ -25,7 +27,11 @@ class NotFoundError(Exception):
 
 
 class CurriculumRepository(Protocol):
-    def list_tracks(self) -> list[Track]: ...
+    def list_cohorts(self) -> list[Cohort]: ...
+
+    def get_course(self, course_id: int) -> Course: ...
+
+    def list_tracks(self, course_id: int | None = None) -> list[Track]: ...
 
     def counts(self) -> CurriculumCounts:
         """Aggregate counts for the dashboard header. One call, not N+1."""

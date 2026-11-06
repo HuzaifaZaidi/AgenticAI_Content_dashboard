@@ -210,7 +210,8 @@ st.caption(
     "for any lesson, on demand."
 )
 st.caption(
-    f"Sample data: {counts.tracks} tracks · {counts.modules} modules · "
+    f"Sample data: {counts.cohorts} cohorts · {counts.courses} courses · "
+    f"{counts.tracks} tracks · {counts.modules} modules · "
     f"{counts.chapters} chapters · {counts.lessons} lessons"
 )
 
