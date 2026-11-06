@@ -191,6 +191,7 @@ Numbered so we can reference them later.
 | D-020 | 2026-11-06 | Repository factory: live Metabase when `METABASE_URL` and `METABASE_API_KEY` are set, otherwise sample; a live failure falls back to sample with a visible banner and error | Live data must never be silently replaced by fixtures. The banner keeps the data source honest. A "Reload data" button clears the cached choice after the connection is fixed |
 | D-021 | 2026-11-06 | Quiz generator enforces exactly four distinct options, one 0-based correct index, both explanations, and the requested question count; one retry then a visible error | This is the TMC contract the platform imports. A silently short or malformed quiz is worse than a retry and an explicit failure |
 | D-022 | 2026-11-06 | Quiz options are shuffled deterministically after validation, with `correct_index` remapped | The model put the correct answer first in 3 of 3 live questions. The seed is per question, so the same quiz always renders in the same order |
+| D-023 | 2026-11-07 | Export: standalone HTML with the body re-sanitized; TMC `.xlsx` with the 20-column header, `Group` = lesson name, `CorAns` 1-based, and formula-like strings forced to text | Matches the platform import contract. Re-sanitizing defends against stored unsafe HTML; forcing `= + - @` cells to text prevents Excel formula injection |
 
 ---
 
@@ -396,6 +397,6 @@ purpose.
 - [x] P5 AI provider interface (31 tests total)
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
 - [x] P7 Quiz generator: live call 375 in / 747 out tokens for 3 questions
-- [ ] P8 Export (HTML + TMC Excel)
+- [x] P8 Export (HTML + TMC Excel, 129 tests total)
 - [ ] P9 Persistence and approval
 - [ ] P10 Evaluation harness

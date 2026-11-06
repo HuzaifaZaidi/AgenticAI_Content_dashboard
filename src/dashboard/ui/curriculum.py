@@ -21,6 +21,11 @@ from dashboard.models import (
     Track,
 )
 from dashboard.services.explorer import ExplorerService
+from dashboard.services.export_service import (
+    build_lesson_html,
+    build_quiz_workbook,
+    safe_filename,
+)
 from dashboard.services.lesson_generator import GenerationError, generate_lesson
 from dashboard.services.quiz_generator import QuizGenerationError, generate_quiz
 from dashboard.services.sources import SourceResolver
@@ -324,6 +329,7 @@ def render_generation_panel(
 
     with html_tab:
         generated = st.session_state.get("generated_lesson")
+        html_export = ""
         if generated and generated["lesson_id"] == lesson.id:
             result = generated["result"]
             source_kind = generated.get("source_kind")
@@ -334,14 +340,23 @@ def render_generation_panel(
                 f"{suffix}"
             )
             components.html(result.doc.full_html, height=600, scrolling=True)
+            html_export = build_lesson_html(lesson.name, result.doc.full_html)
         else:
             st.info("Select Generate Content to create the lesson material.")
         edit_col, download_col, _ = st.columns([1, 1, 3])
         edit_col.button("Edit", disabled=True, key="edit_html_button")
-        download_col.button("Download", disabled=True, key="download_html_button")
+        download_col.download_button(
+            "Download HTML",
+            data=html_export,
+            file_name=safe_filename(lesson.name, ".html"),
+            mime="text/html",
+            disabled=not html_export,
+            key="download_html_button",
+        )
 
     with quiz_tab:
         generated = st.session_state.get("generated_quiz")
+        quiz_export = b""
         if generated and generated["lesson_id"] == lesson.id:
             result = generated["result"]
             source_kind = generated.get("source_kind")
@@ -352,11 +367,22 @@ def render_generation_panel(
                 f"{suffix}"
             )
             render_quiz(result.doc)
+            quiz_export = build_quiz_workbook(lesson.name, result.doc)
         else:
             st.info("Select Generate Content to create the MCQ quiz.")
         edit_col, download_col, _ = st.columns([1, 1, 3])
         edit_col.button("Edit", disabled=True, key="edit_quiz_button")
-        download_col.button("Download", disabled=True, key="download_quiz_button")
+        download_col.download_button(
+            "Download Excel",
+            data=quiz_export,
+            file_name=safe_filename(lesson.name, ".xlsx"),
+            mime=(
+                "application/vnd.openxmlformats-officedocument"
+                ".spreadsheetml.sheet"
+            ),
+            disabled=not quiz_export,
+            key="download_quiz_button",
+        )
 
 
 def render_curriculum(

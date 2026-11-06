@@ -150,7 +150,8 @@ def test_selecting_a_lesson_fills_the_generation_panel():
     )
     assert app.checkbox(key="option_html").value is True
     assert app.button(key="generate_button").label == "Generate Content"
-    assert app.button(key="download_html_button").disabled is True
+    assert app.download_button(key="download_html_button").disabled is True
+    assert app.download_button(key="download_quiz_button").disabled is True
 
 
 def test_no_lesson_selected_keeps_the_panel_empty():
