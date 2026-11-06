@@ -30,6 +30,7 @@ class Track:
     id: int
     course_id: int
     name: str
+    track_type: str = ""
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,20 @@ class LessonSummary:
 
 
 @dataclass(frozen=True)
+class LessonSource:
+    kind: str
+    url: str = ""
+
+
+@dataclass(frozen=True)
+class LessonActivity:
+    kind: str
+    title: str
+    url: str = ""
+    detail: str = ""
+
+
+@dataclass(frozen=True)
 class Lesson:
     id: int
     chapter_id: int
@@ -70,9 +85,11 @@ class Lesson:
     slug: str = ""
     position: int = 0
     materials: tuple[str, ...] = ()
+    sources: tuple[LessonSource, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "materials", tuple(self.materials))
+        object.__setattr__(self, "sources", tuple(self.sources))
 
 
 @dataclass(frozen=True)
