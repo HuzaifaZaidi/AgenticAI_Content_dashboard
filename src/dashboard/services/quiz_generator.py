@@ -16,8 +16,8 @@ from dashboard.ai.provider import AIProvider, AIProviderError
 from dashboard.ai.schemas import QuizDoc
 from dashboard.models import Lesson
 
-PROMPT_VERSION = "quiz_v1"
-PROMPT_PATH = Path(__file__).resolve().parents[3] / "prompts" / "quiz_v1.md"
+PROMPT_VERSION = "quiz_v2"
+PROMPT_PATH = Path(__file__).resolve().parents[3] / "prompts" / "quiz_v2.md"
 MAX_CONTENT_CHARS = 20_000  # provisional until the longest real lesson is measured
 
 
@@ -38,6 +38,16 @@ def load_prompt() -> tuple[str, Template]:
     text = PROMPT_PATH.read_text(encoding="utf-8")
     system_part, user_part = text.split("## System", 1)[1].split("## User", 1)
     return system_part.strip(), Template(user_part.strip())
+
+
+def _describe(error: Exception) -> str:
+    """A short, actionable message for the retry prompt."""
+    if isinstance(error, ValidationError):
+        return "; ".join(
+            f"{'.'.join(str(part) for part in item['loc'])}: {item['msg']}"
+            for item in error.errors()
+        )
+    return str(error)
 
 
 def generate_quiz(
@@ -65,12 +75,13 @@ def generate_quiz(
     )
 
     last_error: Exception | None = None
+    retry_reason = ""
     for attempt in range(1, 3):
         prompt = user
-        if last_error is not None:
+        if retry_reason:
             prompt += (
                 "\n\nYour previous answer failed validation: "
-                f"{last_error}. Return corrected JSON only."
+                f"{retry_reason}. Return corrected JSON only."
             )
         try:
             result = provider.complete_json(system=system, user=prompt)
@@ -88,7 +99,8 @@ def generate_quiz(
             )
         except (ValidationError, ValueError, AIProviderError) as exc:
             last_error = exc
+            retry_reason = _describe(exc)
 
     raise QuizGenerationError(
-        f"Quiz generation failed after {attempt} attempts: {last_error}"
+        f"Quiz generation failed after {attempt} attempts: {retry_reason}"
     ) from last_error

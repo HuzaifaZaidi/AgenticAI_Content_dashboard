@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -34,8 +35,18 @@ class QuizQuestion(BaseModel):
         cleaned = [option.strip() for option in options]
         if any(not option for option in cleaned):
             raise ValueError("options must not be empty")
-        if len({option.lower() for option in cleaned}) != 4:
-            raise ValueError("options must be distinct")
+        # Compare meaning, not punctuation: "True", '"True"', and "TRUE" are
+        # the same option, and the model must not pad a binary question with
+        # spelling variants to reach four options.
+        normalized = [
+            re.sub(r"\s+", " ", option.strip().strip("\"'“”‘’")).casefold()
+            for option in cleaned
+        ]
+        if len(set(normalized)) != 4:
+            raise ValueError(
+                "options must be four genuinely different answers; "
+                "do not use true/false or case/quote variants"
+            )
         return cleaned
 
     @field_validator("difficulty", mode="before")

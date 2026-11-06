@@ -360,6 +360,11 @@ purpose.
 - **Never assert on a secret's value.** A failing `assert key is None` printed
   the real key into test output. Assert booleans such as `has_api_key is False`
   instead, so a failure cannot leak credentials.
+- **Models pad binary questions.** A true/false question came back as options
+  `['True', '"True"', 'true', 'TRUE']`. Validation rejected it and the retry
+  prompt now carries a short reason. Prompt v2 forbids true/false and padding.
+  In one live run the correct answer sat first in 3 of 3 questions, so option
+  shuffling is a planned quality fix.
 - **Streamlit has no native tree.** A lazy tree is full-width buttons plus
   `st.session_state`; indentation via spacer columns works and keeps tests
   independent of CSS class names.

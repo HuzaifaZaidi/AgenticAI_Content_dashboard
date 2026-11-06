@@ -127,6 +127,29 @@ def test_two_invalid_attempts_raise():
     assert len(provider.calls) == 2
 
 
+def test_case_and_quote_variants_are_rejected():
+    padded = question(1, options=["True", '"True"', "true", "TRUE"])
+    provider = SequenceProvider(
+        [quiz(padded, question(2)), quiz(question(1), question(2))]
+    )
+
+    result = generate_quiz(provider, LESSON, **ARGS)
+
+    assert len(result.doc.questions) == 2
+    assert len(provider.calls) == 2
+    assert "genuinely different" in provider.calls[1][1]
+    assert "errors.pydantic.dev" not in provider.calls[1][1]
+
+
+def test_prompt_forbids_true_false_questions():
+    provider = SequenceProvider([quiz(question(1), question(2))])
+
+    generate_quiz(provider, LESSON, **ARGS)
+
+    system = provider.calls[0][0].lower()
+    assert "never write true/false" in system
+
+
 def test_difficulty_labels_are_normalized():
     provider = SequenceProvider(
         [quiz(question(1, difficulty="Beginner"), question(2, difficulty="hard"))]
