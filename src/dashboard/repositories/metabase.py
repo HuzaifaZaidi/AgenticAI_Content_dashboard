@@ -9,11 +9,17 @@ visible cohort.
 
 from __future__ import annotations
 
+import json
+
 from dashboard.models import (
     Chapter,
     Cohort,
     Course,
     CurriculumCounts,
+    Journey,
+    Lesson,
+    LessonActivity,
+    LessonSource,
     LessonSummary,
     Module,
     Track,
@@ -103,6 +109,9 @@ class MetabaseCurriculumRepository:
     def __init__(self, client: MetabaseClient) -> None:
         self._client = client
         self._lesson_cache: dict[int, list[LessonSummary]] = {}
+        self._lesson_detail_cache: dict[int, Lesson] = {}
+        self._activity_cache: dict[int, list[LessonActivity]] = {}
+        self._journey_cache: dict[int, list[Journey]] = {}
         self._load_snapshot()
 
     def _load_snapshot(self) -> None:
@@ -377,3 +386,309 @@ class MetabaseCurriculumRepository:
         )
         self._lesson_cache[chapter_id] = lessons
         return lessons
+
+    def _source_row(self, lesson_id: int):
+        rows = self._client.query(
+            STRAPI,
+            "SELECT c.id, c.name, c.slug, c.content, c.video_url, "
+            "c.cdn_video_url, c.html_url, c.code_url, c.gist_url, "
+            "c.colab_url, c.notion_id, c.notebook_lm_link, c.discussion_url "
+            f"FROM course_lessons c WHERE c.id = {int(lesson_id)}",
+        )
+        if not rows:
+            raise NotFoundError(f"lesson {lesson_id} not found")
+        return rows[0]
+
+    def get_lesson(self, lesson_id: int) -> Lesson:
+        if lesson_id in self._lesson_detail_cache:
+            return self._lesson_detail_cache[lesson_id]
+        row = self._source_row(lesson_id)
+        (
+            row_id,
+            name,
+            slug,
+            content,
+            video_url,
+            cdn_video_url,
+            html_url,
+            code_url,
+            gist_url,
+            colab_url,
+            notion_id,
+            notebook_lm_link,
+            discussion_url,
+        ) = row
+        materials = []
+        if content and content.strip():
+            materials.append("reading")
+        if video_url or cdn_video_url:
+            materials.append("video")
+        if html_url:
+            materials.append("html")
+        if code_url:
+            materials.append("code")
+        if gist_url:
+            materials.append("gist")
+        if colab_url:
+            materials.append("colab")
+        if notebook_lm_link:
+            materials.append("notebook")
+        if discussion_url:
+            materials.append("discussion")
+        if notion_id:
+            materials.append("notion")
+        sources = [
+            LessonSource(kind, url)
+            for kind, url in (
+                ("colab", colab_url),
+                ("gist", gist_url),
+                ("notion", notion_id),
+                ("html", html_url),
+            )
+            if url
+        ]
+        lesson = Lesson(
+            id=int(row_id),
+            chapter_id=0,
+            name=name or "",
+            content=content or "",
+            slug=slug or "",
+            materials=tuple(materials),
+            sources=tuple(sources),
+        )
+        self._lesson_detail_cache[lesson_id] = lesson
+        return lesson
+
+    def list_lesson_activities(self, lesson_id: int) -> list[LessonActivity]:
+        if lesson_id in self._activity_cache:
+            return list(self._activity_cache[lesson_id])
+        row = self._source_row(lesson_id)
+        (
+            _row_id,
+            _name,
+            _slug,
+            content,
+            video_url,
+            cdn_video_url,
+            html_url,
+            code_url,
+            gist_url,
+            colab_url,
+            notion_id,
+            notebook_lm_link,
+            discussion_url,
+        ) = row
+        activities: list[LessonActivity] = []
+        if content and content.strip():
+            activities.append(
+                LessonActivity("reading", "Reading", detail="Markdown")
+            )
+        if cdn_video_url and _is_http(cdn_video_url):
+            activities.append(
+                LessonActivity("video", "Video", url=cdn_video_url)
+            )
+        elif video_url:
+            activities.append(
+                LessonActivity("video", "Video", detail=video_url)
+            )
+        if html_url:
+            activities.append(
+                LessonActivity("html", "HTML page", detail=html_url)
+            )
+        if gist_url:
+            activities.append(_url_activity("gist", "Gist", gist_url))
+        if colab_url:
+            activities.append(_url_activity("colab", "Colab notebook", colab_url))
+        if notebook_lm_link:
+            activities.append(
+                _url_activity("notebook", "Notebook", notebook_lm_link)
+            )
+        if discussion_url:
+            activities.append(
+                _url_activity("discussion", "Discussion", discussion_url)
+            )
+        if code_url:
+            activities.append(
+                LessonActivity("code", "Code", detail=code_url)
+            )
+        if notion_id:
+            activities.append(
+                LessonActivity(
+                    "notion",
+                    "Notion page",
+                    url="https://www.notion.so/" + _hyphenate(notion_id),
+                )
+            )
+
+        for assessment_id, title, kind, minutes in self._client.query(
+            STRAPI,
+            "SELECT la.id, la.title, la.assessment_type, la.time_in_min "
+            "FROM course_lessons_learn_assessment_links l "
+            "JOIN learn_assessments la ON la.id = l.learn_assessment_id "
+            f"WHERE l.course_lesson_id = {int(lesson_id)} "
+            "ORDER BY la.title",
+        ):
+            activities.append(
+                _assessment_activity(
+                    int(assessment_id), title, kind, minutes,
+                    self._question_count(int(assessment_id)),
+                )
+            )
+
+        for name, link, description in self._client.query(
+            STRAPI,
+            "SELECT a.name, a.assignment_link, a.description "
+            "FROM course_lessons_learn_assignment_links l "
+            "JOIN learn_assignments a ON a.id = l.learn_assignment_id "
+            f"WHERE l.course_lesson_id = {int(lesson_id)} "
+            "ORDER BY a.name",
+        ):
+            activities.append(
+                LessonActivity(
+                    "assignment",
+                    name or "",
+                    url=link if _is_http(link) else "",
+                    detail=description or link or "",
+                )
+            )
+
+        for title, problems in self._client.query(
+            STRAPI,
+            "SELECT ca.title, COUNT(cp.course_problem_id) AS problems "
+            "FROM course_lessons_coding_assessment_links l "
+            "JOIN coding_assessments ca ON ca.id = l.coding_assessment_id "
+            "LEFT JOIN course_problems_coding_assessment_links cp "
+            "ON cp.coding_assessment_id = ca.id "
+            f"WHERE l.course_lesson_id = {int(lesson_id)} "
+            "GROUP BY ca.title ORDER BY ca.title",
+        ):
+            detail = f"coding test · {int(problems)} problems"
+            activities.append(LessonActivity("coding", title or "", detail=detail))
+
+        for name, description in self._client.query(
+            STRAPI,
+            "SELECT p.name, p.description "
+            "FROM course_lessons_learn_project_links l "
+            "JOIN learn_projects p ON p.id = l.learn_project_id "
+            f"WHERE l.course_lesson_id = {int(lesson_id)} "
+            "ORDER BY p.name",
+        ):
+            activities.append(
+                LessonActivity("project", name or "", detail=description or "")
+            )
+
+        for assessment_id, title, kind, minutes in self._client.query(
+            STRAPI,
+            "SELECT la.id, la.title, la.assessment_type, la.time_in_min "
+            "FROM course_lessons_peer_review_assessment_links l "
+            "JOIN learn_assessments la ON la.id = l.learn_assessment_id "
+            f"WHERE l.course_lesson_id = {int(lesson_id)} "
+            "ORDER BY la.title",
+        ):
+            detail = " · ".join(
+                part
+                for part in (
+                    "peer review",
+                    kind or "",
+                    f"{minutes} min" if minutes else "",
+                )
+                if part
+            )
+            activities.append(
+                LessonActivity("peer_review", title or "", detail=detail)
+            )
+
+        self._activity_cache[lesson_id] = activities
+        return list(activities)
+
+    def _question_count(self, assessment_id: int) -> int | None:
+        rows = self._client.query(
+            STRAPI,
+            "SELECT c.assessment_id FROM learn_assessments_components lac "
+            "JOIN components_course_brillium_configs c "
+            "ON c.id = lac.component_id "
+            f"WHERE lac.entity_id = {int(assessment_id)} "
+            "AND lac.component_type = 'course.brillium-config' LIMIT 1",
+        )
+        if not rows or not rows[0][0]:
+            return None
+        brillium = str(rows[0][0]).replace("'", "''")
+        details = self._client.query(
+            RR,
+            "SELECT questionData FROM assessment_details "
+            f"WHERE assessmentId = '{brillium}' LIMIT 1",
+        )
+        if not details:
+            return None
+        data = details[0][0]
+        for _ in range(3):
+            if not isinstance(data, str):
+                break
+            try:
+                data = json.loads(data)
+            except json.JSONDecodeError:
+                return None
+        return len(data) if isinstance(data, list) else None
+
+    def list_journeys_for_track(self, track_id: int) -> list[Journey]:
+        if track_id not in self._track_name:
+            raise NotFoundError(f"track {track_id} not found")
+        if track_id in self._journey_cache:
+            return list(self._journey_cache[track_id])
+        rows = self._client.query(
+            STRAPI,
+            "SELECT DISTINCT j.id, j.name FROM user_journeys j "
+            "JOIN user_journeys_locked_learn_lessons_links jl "
+            "ON jl.user_journey_id = j.id "
+            f"JOIN ({USABLE}) u ON u.lesson_id = jl.course_lesson_id "
+            "JOIN course_lessons_learn_chapter_links lc "
+            "ON lc.course_lesson_id = u.lesson_id "
+            "JOIN learn_chapters_learn_module_links cm "
+            "ON cm.learn_chapter_id = lc.learn_chapter_id "
+            "JOIN course_modules_learn_tracks_links mt "
+            "ON mt.course_module_id = cm.course_module_id "
+            f"WHERE mt.track_id = {int(track_id)} ORDER BY j.name",
+        )
+        journeys = [
+            Journey(id=int(row[0]), name=row[1] or "") for row in rows
+        ]
+        self._journey_cache[track_id] = journeys
+        return list(journeys)
+
+
+def _is_http(value: str | None) -> bool:
+    return bool(value) and value.startswith(("http://", "https://"))
+
+
+def _hyphenate(page_id: str) -> str:
+    raw = page_id.replace("-", "")
+    if len(raw) != 32:
+        return page_id
+    return (
+        f"{raw[0:8]}-{raw[8:12]}-{raw[12:16]}-{raw[16:20]}-{raw[20:32]}"
+    )
+
+
+def _url_activity(kind: str, title: str, value: str) -> LessonActivity:
+    if _is_http(value):
+        return LessonActivity(kind, title, url=value)
+    return LessonActivity(kind, title, detail=value)
+
+
+def _assessment_activity(
+    assessment_id: int,
+    title: str,
+    kind: str,
+    minutes: int | None,
+    questions: int | None,
+) -> LessonActivity:
+    detail = " · ".join(
+        part
+        for part in (
+            kind or "quiz",
+            f"{minutes} min" if minutes else "",
+            f"{questions} questions" if questions else "",
+        )
+        if part
+    )
+    return LessonActivity("quiz", title or "", detail=detail)

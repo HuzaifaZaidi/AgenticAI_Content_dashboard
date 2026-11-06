@@ -21,6 +21,8 @@ from dashboard.models import (
     CurriculumCounts,
     Journey,
     Lesson,
+    LessonActivity,
+    LessonSource,
     LessonSummary,
     Module,
     Track,
@@ -73,6 +75,13 @@ class CurriculumRepository(Protocol):
 
     def get_lesson(self, lesson_id: int) -> Lesson:
         """Direct lookup. Visibility is not enforced here."""
+        ...
+
+    def list_lesson_activities(self, lesson_id: int) -> list[LessonActivity]:
+        """Activities that actually exist for this lesson.
+
+        Only present rows are returned; there are no placeholder activities.
+        """
         ...
 
     def list_journeys_for_track(self, track_id: int) -> list[Journey]:

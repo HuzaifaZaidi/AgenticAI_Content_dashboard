@@ -1,3 +1,5 @@
+import json
+
 from dashboard.models import CurriculumCounts
 from dashboard.repositories.metabase import MetabaseCurriculumRepository
 
@@ -63,7 +65,38 @@ def make_repo():
             [300, "Orphan Chapter", "om", ""],
         ],
         "COUNT(DISTINCT": [[4]],
-        "FROM course_lessons c": [
+        "FROM course_lessons c WHERE c.id": [
+            [
+                1000,
+                "Lesson One",
+                "l1",
+                "### Lesson",
+                "course-videos/x.mp4",
+                "https://cdn/x.m3u8",
+                "colab_1.html",
+                "",
+                "https://gist/1",
+                "https://colab/1",
+                "3801a19a561780cf95d5e862b2f2fe85",
+                "",
+                "",
+            ]
+        ],
+        "course_lessons_learn_assessment_links l JOIN learn_assessments": [
+            [5, "Python Basics", "quiz", 10]
+        ],
+        "course_lessons_peer_review_assessment_links l JOIN learn_assessments": [],
+        "course_lessons_learn_assignment_links l JOIN learn_assignments": [
+            ["Calculator", "https://assign/1", "Build a calculator."]
+        ],
+        "course_lessons_coding_assessment_links l JOIN coding_assessments": [],
+        "course_lessons_learn_project_links l JOIN learn_projects": [],
+        "learn_assessments_components": [["A000GX70XW57"]],
+        "FROM assessment_details": [
+            [json.dumps([{"q": index} for index in range(30)])]
+        ],
+        "FROM user_journeys": [[9001, "Data Science Pro"]],
+        "FROM course_lessons c JOIN": [
             [1000, "Lesson One", "l1"],
             [1001, "Lesson Two", "l2"],
         ],
@@ -143,3 +176,46 @@ def test_null_master_track_is_excluded():
 
     assert "Cohort D" not in [cohort.name for cohort in repo.list_cohorts()]
     assert repo.counts().tracks == 2
+
+
+def test_get_lesson_exposes_sources():
+    repo, _ = make_repo()
+
+    lesson = repo.get_lesson(1000)
+
+    assert lesson.content == "### Lesson"
+    assert "notion" in {source.kind for source in lesson.sources}
+    assert "reading" in lesson.materials
+
+
+def test_activities_only_include_present_rows_and_links():
+    repo, _ = make_repo()
+
+    activities = repo.list_lesson_activities(1000)
+
+    assert [activity.kind for activity in activities] == [
+        "reading",
+        "video",
+        "html",
+        "gist",
+        "colab",
+        "notion",
+        "quiz",
+        "assignment",
+    ]
+    assert activities[0].url == ""
+    assert activities[1].url == "https://cdn/x.m3u8"
+    assert activities[2].url == ""
+    assert activities[3].url == "https://gist/1"
+    assert activities[4].url == "https://colab/1"
+    assert activities[5].url.startswith("https://www.notion.so/")
+    assert "30 questions" in activities[6].detail
+    assert activities[7].url == "https://assign/1"
+
+
+def test_journeys_are_derived_from_visible_lessons():
+    repo, _ = make_repo()
+
+    assert [journey.name for journey in repo.list_journeys_for_track(1)] == [
+        "Data Science Pro"
+    ]
