@@ -25,22 +25,31 @@ def make_repo():
         "FROM cohort": [
             ["c1", "Cohort A", "data-science", "2025-01-10"],
             ["c2", "Cohort B", "web3", "2025-02-10"],
+            ["c3", "Cohort C", "data-science", "2025-03-10"],
+            ["c4", "Cohort D", "web3", "2025-04-10"],
         ],
         "FROM components_course_cohorts": [
             [1, "c1", "Cohort A"],
             [2, "c2", "Cohort B"],
             [5, "c-missing", "Component Only"],
+            [6, "c3", "Cohort C"],
+            [7, "c4", "Cohort D"],
         ],
         "FROM user_journeys_components": [
             [3, 1],
             [4, 2],
             [5, 5],
+            [6, 6],
+            [7, 7],
         ],
         "FROM user_journeys_learn_content_links": [
             [3, 2],
             [3, 3],
             [4, 3],
             [5, 2],
+        ],
+        "FROM user_journeys_alma_x_learn_content_links": [
+            [6, 3],
         ],
         "FROM course_contents": [
             [2, "Content Two", "content-two", "t47\nt44\nt64\nobsolete\nt65\nt66"],
@@ -243,9 +252,25 @@ def test_cohorts_come_from_the_journey_component_chain():
         "Component Only",
     ]
     assert [cohort.name for cohort in repo.list_cohorts(3)] == [
+        "Cohort C",
         "Cohort B",
         "Cohort A",
     ]
+
+
+def test_alma_x_journey_link_recovers_a_cohort():
+    repo, _ = make_repo()
+
+    assert "Cohort C" in [cohort.name for cohort in repo.list_cohorts(3)]
+
+
+def test_unassigned_cohorts_are_listed():
+    repo, _ = make_repo()
+
+    assert [cohort.name for cohort in repo.list_unassigned_cohorts()] == [
+        "Cohort D"
+    ]
+    assert repo.list_unassigned_cohorts()[0].course_id is None
 
 
 def test_cohort_linked_to_two_contents_appears_under_both():
@@ -299,7 +324,7 @@ def test_counts_are_reachable_only():
     repo, _ = make_repo()
 
     assert repo.counts() == CurriculumCounts(
-        cohorts=3,
+        cohorts=5,
         courses=2,
         tracks=8,
         modules=7,

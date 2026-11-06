@@ -56,6 +56,15 @@ class CurriculumRepository(Protocol):
         """
         ...
 
+    def list_unassigned_cohorts(self) -> list[Cohort]:
+        """Cohorts with no verified link to a course content.
+
+        These are real cohorts that the journey -> content chain cannot place
+        under any course. The UI shows them in a separate group so they are
+        not silently lost. Their ``course_id`` is ``None``.
+        """
+        ...
+
     def get_course(self, course_id: int) -> Course:
         """Direct lookup. Visibility is not enforced here."""
         ...

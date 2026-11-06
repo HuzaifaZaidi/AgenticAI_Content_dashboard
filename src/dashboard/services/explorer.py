@@ -30,6 +30,9 @@ class ExplorerService:
     def list_cohorts(self, course_id: int) -> list[Cohort]:
         return self._repo.list_cohorts(course_id)
 
+    def list_unassigned_cohorts(self) -> list[Cohort]:
+        return self._repo.list_unassigned_cohorts()
+
     def get_course(self, course_id: int) -> Course:
         return self._repo.get_course(course_id)
 

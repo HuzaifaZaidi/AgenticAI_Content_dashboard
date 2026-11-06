@@ -96,6 +96,16 @@ class SampleCurriculumRepository:
             for cohort in self._cohorts.values()
             if cohort.course_id in self._visible_course_ids
         ]
+        unassigned = [
+            cohort
+            for cohort in self._cohorts.values()
+            if cohort.course_id is None
+            or cohort.course_id not in self._visible_course_ids
+        ]
+        by_name = sorted(unassigned, key=lambda cohort: cohort.name)
+        self._unassigned_cohorts = sorted(
+            by_name, key=lambda cohort: cohort.start_date, reverse=True
+        )
         self._visible_courses = sorted(
             (
                 course
@@ -134,7 +144,7 @@ class SampleCurriculumRepository:
             for lesson in self._visible_lessons_by_chapter.get(chapter.id, [])
         ]
         self._visible_counts = CurriculumCounts(
-            cohorts=len(self._visible_cohorts),
+            cohorts=len(self._visible_cohorts) + len(self._unassigned_cohorts),
             courses=len(self._reachable_course_ids),
             tracks=len(reachable_tracks),
             modules=len(reachable_modules),
@@ -221,6 +231,9 @@ class SampleCurriculumRepository:
         return sorted(
             by_name, key=lambda cohort: cohort.start_date, reverse=True
         )
+
+    def list_unassigned_cohorts(self) -> list[Cohort]:
+        return list(self._unassigned_cohorts)
 
     def get_course(self, course_id: int) -> Course:
         try:

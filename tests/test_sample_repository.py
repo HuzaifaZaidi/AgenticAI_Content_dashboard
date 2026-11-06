@@ -35,6 +35,17 @@ def test_unknown_course_raises_when_listing_cohorts(repo):
         repo.list_cohorts(999)
 
 
+def test_unassigned_cohorts_are_listed_separately(repo):
+    assert [cohort.name for cohort in repo.list_unassigned_cohorts()] == [
+        "Legacy Cohort",
+        "Empty Batch",
+    ]
+    assert [cohort.name for cohort in repo.list_cohorts(1)] == [
+        "MS-CS Feb 2025",
+        "MS-CS Jan 2025",
+    ]
+
+
 def test_tracks_are_scoped_to_their_course(repo):
     assert [track.name for track in repo.list_tracks(1)] == [
         "Data Science",

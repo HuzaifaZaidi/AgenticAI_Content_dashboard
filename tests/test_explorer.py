@@ -47,6 +47,13 @@ def test_service_filters_cohorts_by_course(service):
     ]
 
 
+def test_service_lists_unassigned_cohorts(service):
+    assert [cohort.name for cohort in service.list_unassigned_cohorts()] == [
+        "Legacy Cohort",
+        "Empty Batch",
+    ]
+
+
 def test_service_resolves_the_cohort_course(service):
     cohort = service.list_cohorts(1)[0]
     assert service.get_course(cohort.course_id).name == "MS in Computer Science"
@@ -107,7 +114,7 @@ def test_counts_come_from_one_repository_call(service):
         counts.modules,
         counts.chapters,
         counts.lessons,
-    ) == (3, 2, 4, 4, 5, 9)
+    ) == (5, 2, 4, 4, 5, 9)
 
 
 def test_app_starts_with_the_latest_cohort():
@@ -121,7 +128,7 @@ def test_app_starts_with_the_latest_cohort():
         == "MS in Computer Science"
     )
     assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
-    assert any("3 cohorts" in caption.value for caption in app.caption)
+    assert any("5 cohorts" in caption.value for caption in app.caption)
     assert any("9 lessons" in caption.value for caption in app.caption)
 
 
@@ -255,6 +262,9 @@ def test_duplicate_track_names_show_type_and_id():
             def list_cohorts(self, course_id):
                 return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
+            def list_unassigned_cohorts(self):
+                return []
+
             def get_course(self, course_id):
                 return Course(id=course_id, name="Course")
 
@@ -326,6 +336,9 @@ def test_track_without_authored_lessons_shows_a_note():
             def list_cohorts(self, course_id):
                 return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
+            def list_unassigned_cohorts(self):
+                return []
+
             def get_course(self, course_id):
                 return Course(id=course_id, name="Course")
 
@@ -393,6 +406,9 @@ def test_duplicate_course_names_show_id():
 
             def list_cohorts(self, course_id):
                 return [Cohort(id="c1", name="Cohort", course_id=course_id)]
+
+            def list_unassigned_cohorts(self):
+                return []
 
             def get_course(self, course_id):
                 return Course(id=course_id, name="Same")
@@ -490,6 +506,9 @@ def test_unpublished_notion_message_and_no_generation():
             def list_cohorts(self, course_id):
                 return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
+            def list_unassigned_cohorts(self):
+                return []
+
             def get_course(self, course_id):
                 return Course(id=1, name="Course")
 
@@ -563,11 +582,66 @@ def test_empty_cohorts_are_not_in_the_selector():
     assert list(app.selectbox(key="filter_course").options) == [
         "MS in Computer Science",
         "Web Development Program",
+        "Cohorts without a verified curriculum",
     ]
     assert list(app.selectbox(key="filter_cohort").options) == [
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
     ]
+
+
+def test_unassigned_cohorts_are_visible_in_their_own_group():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    options = list(app.selectbox(key="filter_course").options)
+    app.selectbox(key="filter_course").select_index(
+        options.index("Cohorts without a verified curriculum")
+    ).run()
+
+    assert list(app.selectbox(key="filter_cohort").options) == [
+        "Legacy Cohort",
+        "Empty Batch",
+    ]
+    assert any(
+        "no verified" in item.value.lower() for item in app.info
+    )
+    assert "tree_track_1" not in [button.key for button in app.button]
+
+
+def test_find_a_cohort_sets_its_course_and_cohort():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    finder = app.selectbox(key="find_cohort")
+    labels = list(finder.options)
+    target = next(
+        label for label in labels if label.startswith("Web Dev Jan 2025")
+    )
+    finder.select_index(labels.index(target)).run()
+
+    assert (
+        app.selectbox(key="filter_course").value.name
+        == "Web Development Program"
+    )
+    assert app.selectbox(key="filter_cohort").value.name == "Web Dev Jan 2025"
+
+
+def test_find_a_cohort_can_reach_an_unassigned_cohort():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    finder = app.selectbox(key="find_cohort")
+    labels = list(finder.options)
+    target = next(
+        label
+        for label in labels
+        if label.startswith("Legacy Cohort — Cohorts without")
+    )
+    finder.select_index(labels.index(target)).run()
+
+    assert (
+        app.selectbox(key="filter_course").value.name
+        == "Cohorts without a verified curriculum"
+    )
+    assert app.selectbox(key="filter_cohort").value.name == "Legacy Cohort"
 
 
 def test_shared_nodes_across_expanded_tracks_get_unique_keys():
@@ -590,6 +664,9 @@ def test_shared_nodes_across_expanded_tracks_get_unique_keys():
 
             def list_cohorts(self, course_id):
                 return [Cohort(id="c1", name="Cohort", course_id=course_id)]
+
+            def list_unassigned_cohorts(self):
+                return []
 
             def get_course(self, course_id):
                 return Course(id=1, name="Course")
@@ -701,6 +778,9 @@ def test_material_only_lesson_reports_no_source_without_calling_model():
             def list_cohorts(self, course_id):
                 return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
+            def list_unassigned_cohorts(self):
+                return []
+
             def get_course(self, course_id):
                 return Course(id=1, name="Course")
 
@@ -800,6 +880,9 @@ def test_successful_generation_is_saved_and_enables_download():
 
             def list_cohorts(self, course_id):
                 return [Cohort(id="c1", name="Cohort", course_id=course_id)]
+
+            def list_unassigned_cohorts(self):
+                return []
 
             def get_course(self, course_id):
                 return Course(id=1, name="Course")

@@ -36,10 +36,18 @@ from dashboard.storage.db import GenerationStore
 
 COHORT_KEY = "filter_cohort"
 COURSE_KEY = "filter_course"
+FIND_COHORT_KEY = "find_cohort"
+LAST_FIND_KEY = "last_find_cohort"
+CLEAR_FIND_KEY = "clear_find_cohort"
 EXPANDED_KEY = "expanded_nodes"
 SELECTED_KEY = "selected_lesson_path"
 ACTIVE_COHORT_KEY = "active_cohort_id"
 ACTIVE_COURSE_KEY = "active_course_id"
+UNASSIGNED_COURSE_ID = 0
+UNASSIGNED_COURSE = Course(
+    id=UNASSIGNED_COURSE_ID,
+    name="Cohorts without a verified curriculum",
+)
 
 
 def _indented_button(
@@ -80,6 +88,20 @@ def _course_labels(courses: list[Course]) -> dict[int, str]:
         )
         for course in courses
     }
+
+
+def _find_labels(
+    pairs: list[tuple[Course, Cohort]],
+) -> dict[tuple[Course, Cohort], str]:
+    counts = Counter(cohort.name for _course, cohort in pairs)
+    labels: dict[tuple[Course, Cohort], str] = {}
+    for course, cohort in pairs:
+        base = cohort.name or f"Cohort {cohort.id[:8]}"
+        label = f"{base} — {course.name}"
+        if counts[cohort.name] > 1:
+            label += f" (#{cohort.id[:8]})"
+        labels[(course, cohort)] = label
+    return labels
 
 
 def _track_labels(tracks: list[Track]) -> dict[int, str]:
@@ -499,14 +521,54 @@ def render_curriculum(
     if store is None:
         store = GenerationStore(load_settings().sqlite_path)
     courses = service.list_courses()
-    if not courses:
-        st.info("No courses available.")
+    unassigned = service.list_unassigned_cohorts()
+    if not courses and not unassigned:
+        st.info("No courses or cohorts available.")
         return
 
-    course_labels = _course_labels(courses)
+    if st.session_state.pop(CLEAR_FIND_KEY, False):
+        st.session_state[FIND_COHORT_KEY] = None
+        st.session_state[LAST_FIND_KEY] = None
+
+    course_options = list(courses)
+    if unassigned:
+        course_options.append(UNASSIGNED_COURSE)
+    course_labels = _course_labels(course_options)
+
+    cohort_pairs = [
+        (course, cohort)
+        for course in courses
+        for cohort in service.list_cohorts(course.id)
+    ] + [
+        (UNASSIGNED_COURSE, cohort) for cohort in unassigned
+    ]
+    find_labels = _find_labels(cohort_pairs)
+    finder = st.selectbox(
+        "Find a cohort (any course)",
+        [None] + cohort_pairs,
+        format_func=lambda item: (
+            "— choose a cohort —"
+            if item is None
+            else find_labels[item]
+        ),
+        key=FIND_COHORT_KEY,
+    )
+    if finder is not None and st.session_state.get(LAST_FIND_KEY) != finder:
+        found_course, found_cohort = finder
+        st.session_state[COURSE_KEY] = found_course
+        st.session_state[COHORT_KEY] = found_cohort
+        st.session_state[ACTIVE_COURSE_KEY] = found_course.id
+        st.session_state[ACTIVE_COHORT_KEY] = (
+            found_course.id,
+            found_cohort.id,
+        )
+        st.session_state[EXPANDED_KEY] = set()
+        st.session_state[SELECTED_KEY] = None
+        st.session_state[LAST_FIND_KEY] = finder
+
     course = st.selectbox(
         "Course / Curriculum",
-        courses,
+        course_options,
         format_func=lambda item: course_labels[item.id],
         key=COURSE_KEY,
     )
@@ -515,8 +577,14 @@ def render_curriculum(
         st.session_state[EXPANDED_KEY] = set()
         st.session_state[SELECTED_KEY] = None
         st.session_state.pop(COHORT_KEY, None)
+        st.session_state[CLEAR_FIND_KEY] = True
+        st.rerun()
 
-    cohorts = service.list_cohorts(course.id)
+    cohorts = (
+        unassigned
+        if course.id == UNASSIGNED_COURSE_ID
+        else service.list_cohorts(course.id)
+    )
     if not cohorts:
         st.info("No cohorts are linked to this curriculum.")
         return
@@ -541,7 +609,13 @@ def render_curriculum(
     left, right = st.columns([1, 1.3], gap="large")
     with left, st.container(border=True):
         st.subheader("Curriculum Explorer")
-        render_tree(service, TreeLoader(service), cohort)
+        if course.id == UNASSIGNED_COURSE_ID:
+            st.info(
+                "These cohorts have no verified journey → course_content "
+                "link, so no curriculum tree is available."
+            )
+        else:
+            render_tree(service, TreeLoader(service), cohort)
     with right, st.container(border=True):
         render_generation_panel(
             service,

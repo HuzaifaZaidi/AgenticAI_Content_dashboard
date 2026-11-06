@@ -133,6 +133,11 @@ class MetabaseCurriculumRepository:
             "SELECT user_journey_id, course_content_id "
             "FROM user_journeys_learn_content_links",
         )
+        alma_content_rows = self._client.query(
+            STRAPI,
+            "SELECT user_journey_id, course_content_id "
+            "FROM user_journeys_alma_x_learn_content_links",
+        )
         content_rows = self._client.query(
             STRAPI,
             "SELECT id, name, slug, track_order FROM course_contents",
@@ -245,6 +250,10 @@ class MetabaseCurriculumRepository:
             journey_contents.setdefault(int(journey_id), set()).add(
                 int(content_id)
             )
+        for journey_id, content_id in alma_content_rows:
+            journey_contents.setdefault(int(journey_id), set()).add(
+                int(content_id)
+            )
 
         course_cohorts: dict[int, dict[str, Cohort]] = {}
         for journey_id, content_ids in journey_contents.items():
@@ -291,6 +300,27 @@ class MetabaseCurriculumRepository:
                 key=lambda cohort: cohort.start_date,
                 reverse=True,
             )
+
+        assigned_ids = {
+            cohort.id
+            for cohorts in self._cohorts_by_course.values()
+            for cohort in cohorts
+        }
+        unassigned = [
+            Cohort(
+                id=cohort_id,
+                name=row[1] or cohort_id,
+                course_id=None,
+                course_type=row[2] or "",
+                start_date=_date_str(row[3]),
+            )
+            for cohort_id, row in cohort_meta.items()
+            if cohort_id not in assigned_ids
+        ]
+        by_name = sorted(unassigned, key=lambda cohort: cohort.name)
+        self._unassigned_cohorts = sorted(
+            by_name, key=lambda cohort: cohort.start_date, reverse=True
+        )
 
         self._reachable_tracks = {
             track_id
@@ -346,7 +376,8 @@ class MetabaseCurriculumRepository:
                     for cohorts in self._cohorts_by_course.values()
                     for cohort in cohorts
                 }
-            ),
+            )
+            + len(self._unassigned_cohorts),
             courses=len(self._courses),
             tracks=len(self._reachable_tracks),
             modules=len(self._reachable_modules),
@@ -364,6 +395,9 @@ class MetabaseCurriculumRepository:
         if course_id not in self._courses:
             raise NotFoundError(f"course {course_id} not found")
         return list(self._cohorts_by_course[course_id])
+
+    def list_unassigned_cohorts(self) -> list[Cohort]:
+        return list(self._unassigned_cohorts)
 
     def get_course(self, course_id: int) -> Course:
         try:
