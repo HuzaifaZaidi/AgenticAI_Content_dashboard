@@ -56,6 +56,7 @@ def test_service_lists_tracks_for_a_course(service):
     course = service.get_course(1)
     assert [track.name for track in service.list_tracks(course.id)] == [
         "Data Science",
+        "Empty Track",
         "Machine Learning",
     ]
 
@@ -106,7 +107,7 @@ def test_counts_come_from_one_repository_call(service):
         counts.modules,
         counts.chapters,
         counts.lessons,
-    ) == (3, 2, 3, 4, 5, 9)
+    ) == (3, 2, 4, 4, 5, 9)
 
 
 def test_app_starts_with_the_latest_cohort():
@@ -130,7 +131,7 @@ def test_course_and_tracks_render_under_the_cohort():
     assert any("MS in Computer Science" in item.value for item in app.markdown)
     assert "Data Science" in app.button(key="tree_track_1").label
     assert "Machine Learning" in app.button(key="tree_track_3").label
-    assert "tree_track_4" not in [button.key for button in app.button]
+    assert "Empty Track" in app.button(key="tree_track_4").label
     assert "tree_module_1_10" not in [button.key for button in app.button]
 
 
@@ -647,7 +648,11 @@ def test_shared_nodes_across_expanded_tracks_get_unique_keys():
 def test_empty_nodes_are_not_rendered():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    assert "tree_track_4" not in [button.key for button in app.button]
+    assert "tree_track_4" in [button.key for button in app.button]
+    app.button(key="tree_track_4").click().run()
+    assert any(
+        "No authored lessons yet." in item.value for item in app.caption
+    )
 
     app.selectbox(key="filter_course").select_index(1).run()
     app.button(key="tree_track_2").click().run()

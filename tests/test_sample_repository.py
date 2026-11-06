@@ -38,6 +38,7 @@ def test_unknown_course_raises_when_listing_cohorts(repo):
 def test_tracks_are_scoped_to_their_course(repo):
     assert [track.name for track in repo.list_tracks(1)] == [
         "Data Science",
+        "Empty Track",
         "Machine Learning",
     ]
     assert [track.name for track in repo.list_tracks(2)] == ["Web Development"]
@@ -177,8 +178,9 @@ def test_empty_cohorts_are_hidden(repo):
     assert "Empty Batch" not in names
 
 
-def test_empty_track_module_chapter_and_lesson_are_hidden(repo):
-    assert "Empty Track" not in [track.name for track in repo.list_tracks(1)]
+def test_empty_track_is_listed_but_its_children_are_hidden(repo):
+    assert "Empty Track" in [track.name for track in repo.list_tracks(1)]
+    assert repo.list_modules(4) == []
     assert [module.name for module in repo.list_modules(2)] == ["Web Basics"]
     assert [chapter.name for chapter in repo.list_chapters(20)] == ["HTML and CSS"]
     assert [lesson.name for lesson in repo.list_lessons(120)] == [

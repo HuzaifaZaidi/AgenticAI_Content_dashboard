@@ -90,14 +90,7 @@ class SampleCurriculumRepository:
                     module.track_id, []
                 ).append(module)
 
-        self._visible_tracks_by_course: dict[int, list[Track]] = {}
-        for track in self._tracks.values():
-            if self._visible_modules_by_track.get(track.id):
-                self._visible_tracks_by_course.setdefault(
-                    track.course_id, []
-                ).append(track)
-
-        self._visible_course_ids = set(self._visible_tracks_by_course)
+        self._visible_course_ids = set(self._tracks_by_course)
         self._visible_cohorts = [
             cohort
             for cohort in self._cohorts.values()
@@ -123,7 +116,7 @@ class SampleCurriculumRepository:
         reachable_tracks = [
             track
             for course_id in self._reachable_course_ids
-            for track in self._visible_tracks_by_course.get(course_id, [])
+            for track in self._tracks_by_course.get(course_id, [])
         ]
         reachable_modules = [
             module
@@ -207,7 +200,7 @@ class SampleCurriculumRepository:
         if course_id not in self._courses:
             raise NotFoundError(f"course {course_id} not found")
         return sorted(
-            self._visible_tracks_by_course.get(course_id, []),
+            self._tracks_by_course.get(course_id, []),
             key=lambda track: track.name,
         )
 

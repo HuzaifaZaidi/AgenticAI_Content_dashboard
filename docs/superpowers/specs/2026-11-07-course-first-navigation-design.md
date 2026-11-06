@@ -96,8 +96,9 @@ Live example: content 34's `track_order` names a fifth slug,
 
 ## 7. Acceptance criteria
 
-1. Course selector appears first and lists only course contents with a visible
-   track and at least one linked cohort.
+1. Course selector appears first and lists only course contents with at least
+   one linked track (which may contain no authored lesson) and at least one
+   linked cohort.
 2. Cohort selector lists only cohorts linked to the selected course content.
 3. Track list equals the independent `tracks_learn_content_links` result for
    that course content; unrelated master-name variants do not appear.

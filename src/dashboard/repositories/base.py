@@ -4,10 +4,12 @@ The UI and services depend on this Protocol, never on a concrete source.
 `SampleCurriculumRepository` implements it today; a MySQL implementation will
 satisfy the same contract later.
 
-Visibility invariant: the ``list_*`` methods return only nodes whose subtree
-contains a usable lesson. A lesson is usable when it has Markdown, a source
-link, or a linked activity. Empty nodes are hidden, not labelled, so an
-adapter must filter before returning.
+Visibility invariant: modules, chapters, and lessons are returned only when
+their subtree contains a usable lesson. A lesson is usable when it has
+Markdown, a source link, or a linked activity. Empty modules, chapters, and
+lessons are hidden, not labelled. Tracks are the exception: every track linked
+to the selected course content is returned, even when it has no authored
+lesson, and the UI labels it as a leaf (D-033).
 """
 
 from __future__ import annotations
@@ -35,7 +37,9 @@ class NotFoundError(Exception):
 
 class CurriculumRepository(Protocol):
     def list_courses(self) -> list[Course]:
-        """Courses with at least one visible track and one linked cohort.
+        """Courses with a linked track and at least one linked cohort.
+
+        The linked track may contain no authored lesson (D-033).
 
         A course is a ``course_contents`` row. The business ``courses`` table
         has no verified mapping and is never used for navigation.
@@ -61,6 +65,7 @@ class CurriculumRepository(Protocol):
 
         Only tracks from ``tracks_learn_content_links`` are returned; tracks
         are never grouped by ``master_track_name`` or deduplicated by name.
+        A linked track is returned even when it has no authored lesson.
         """
         ...
 

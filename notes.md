@@ -444,11 +444,12 @@ purpose.
   in one `.run()`.
 - **Selectbox options can be dataclasses.** `AppTest.set_value(obj)` and
   `select_index(i)` return the option object, not the formatted label.
-- **Visibility belongs in the repository.** The tree reads only what the
-  repository returns, so `list_cohorts`/`list_tracks`/`list_modules`/
-  `list_chapters`/`list_lessons` filter out nodes whose subtree has no usable
-  lesson. The UI has no per-level empty messages; a single global message is
-  enough when nothing is usable.
+- **Visibility belongs in the repository, with one exception.** Modules,
+  chapters, and lessons are returned only when their subtree has a usable
+  lesson. Tracks are not filtered: every track linked to the selected course
+  content appears, even when it has no authored lesson, because hiding it
+  makes real curriculum structure look like a navigation bug (D-033). The UI
+  labels such a track `No authored lessons yet.`
 - **A derived grouping can silently replace the real link chain.** Comparing
   names is not enough; compare the IDs the UI shows with the link table. The
   old course grouping returned four real but unrelated tracks while hiding the
