@@ -201,9 +201,8 @@ class SourceResolver:
         lesson: Lesson,
         activities: Sequence[LessonActivity] = (),
     ) -> ResolvedSource | None:
-        if lesson.content and lesson.content.strip():
-            return ResolvedSource("reading", lesson.content[: self._max_chars])
-
+        # Links win: a linked Notion page, HTML page, notebook, Colab, or gist
+        # is treated as the authoritative source when it yields text.
         unpublished: ResolvedSource | None = None
         for source in lesson.sources:
             try:
@@ -221,6 +220,10 @@ class SourceResolver:
                     resolved.text[: self._max_chars],
                     resolved.url,
                 )
+
+        # Fall back to the lesson's own Markdown when no link produced text.
+        if lesson.content and lesson.content.strip():
+            return ResolvedSource("reading", lesson.content[: self._max_chars])
 
         for activity in activities:
             if (

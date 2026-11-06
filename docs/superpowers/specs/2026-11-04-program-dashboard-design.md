@@ -273,8 +273,9 @@ Layout follows the filter-bar plus workspace format requested on 2026-11-05.
 - Activity metadata is fetched once per lesson and cached for the session.
 - Original lesson content is never rendered in the app.
 - On Generate: fetch the lesson and activities, resolve the best source
-  (reading, Notion, HTML, notebook, Colab, gist, activity), then call the model
-  with the resolved text.
+  (linked Notion/HTML/notebook/Colab/gist first, then the lesson Markdown,
+  then an assignment/project activity), then call the model with the resolved
+  text.
 - Successful resolutions are cached for the session; repeated clicks do not
   refetch external pages.
 - Failures are reported at generation time: no source, unpublished Notion page,

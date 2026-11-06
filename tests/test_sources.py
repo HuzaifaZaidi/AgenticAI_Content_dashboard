@@ -151,7 +151,7 @@ def test_unpublished_notion_is_reported_not_text():
     )
 
 
-def test_resolver_prefers_markdown_then_colab_then_gist():
+def test_resolver_prefers_links_then_markdown():
     content_lesson = Lesson(
         id=1,
         chapter_id=1,
@@ -167,7 +167,7 @@ def test_resolver_prefers_markdown_then_colab_then_gist():
         SourceResolver(fetcher=FakeFetcher(colab="notebook"))
         .resolve(content_lesson)
         .kind
-        == "reading"
+        == "colab"
     )
 
     source_lesson = Lesson(
@@ -188,6 +188,41 @@ def test_resolver_prefers_markdown_then_colab_then_gist():
 
     assert resolved.kind == "colab"
     assert resolved.text == "colab text"
+
+
+def test_resolver_falls_back_to_markdown_when_link_fails():
+    lesson = Lesson(
+        id=1,
+        chapter_id=1,
+        name="L",
+        content="# Markdown body",
+        sources=(
+            LessonSource(
+                "colab", "https://colab.research.google.com/drive/abc"
+            ),
+        ),
+    )
+
+    resolved = SourceResolver(
+        fetcher=FakeFetcher(colab_error=RuntimeError("boom"))
+    ).resolve(lesson)
+
+    assert resolved.kind == "reading"
+    assert resolved.text == "# Markdown body"
+
+
+def test_resolver_falls_back_to_markdown_when_link_is_unpublished():
+    lesson = Lesson(
+        id=1,
+        chapter_id=1,
+        name="L",
+        content="# Markdown body",
+        sources=(LessonSource("notion", "3801a19a561780cf95d5e862b2f2fe85"),),
+    )
+
+    resolved = SourceResolver(fetcher=FakeFetcher()).resolve(lesson)
+
+    assert resolved.kind == "reading"
 
 
 def test_failing_source_falls_through_and_text_is_capped():
