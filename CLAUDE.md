@@ -68,4 +68,5 @@ After editing anything under `src/`, restart the Streamlit server.
 - Project hook: `.claude/hooks/guard.py` on PreToolUse for Bash and Read.
   Blocks global pip installs, staging or reading `.env`, and commits with
   `.env` staged. Orca's global hooks are also registered.
-- MCP server: not configured yet
+- MCP server: `.mcp.json` defines `app-db-readonly`, a read-only SQLite tool
+  with a SELECT-only guard. Project MCP servers need approval in a new session.

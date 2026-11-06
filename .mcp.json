@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "app-db-readonly": {
+      "type": "stdio",
+      "command": ".venv/Scripts/python.exe",
+      "args": [
+        "-m",
+        "dashboard.mcp_server"
+      ],
+      "env": {}
+    }
+  }
+}

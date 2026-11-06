@@ -197,6 +197,7 @@ Numbered so we can reference them later.
 | D-026 | 2026-11-07 | The selected lesson shows its Strapi ID and a table of activities (name + link only). Activity metadata is fetched per selection and cached | Users can locate the lesson in Strapi and see its materials without loading or rendering lesson content |
 | D-027 | 2026-11-07 | Source priority: linked source (Notion/HTML/notebook/Colab/gist) → lesson Markdown → assignment/project activity | User prefers the linked material as authoritative. Markdown is the fallback when links fail, are unpublished, or yield no text |
 | D-028 | 2026-11-07 | The Source column is removed from History, and the source kind is no longer shown on generated tabs. `source_kind` is still stored in SQLite for audit | User asked to remove the column. Keeping the stored value preserves the audit trail without adding UI noise |
+| D-029 | 2026-11-07 | Project MCP server `app-db-readonly`: one tool, single-SELECT guard, SQLite opened with `mode=ro`, 100-row cap, stdio transport | Gives Claude Code safe inspection of the app database. Two independent layers prevent writes. Requires user approval in a new session |
 
 ---
 
@@ -380,6 +381,9 @@ purpose.
   because no test clicked Generate with a usable source and a fake provider.
   The new end-to-end click test checks the history row and the enabled
   download button.
+- **MCP 2.x renamed `FastMCP` to `MCPServer`.** The read-only guarantee has two
+  layers: the SQL guard rejects anything but one SELECT, and SQLite opens the
+  file with `mode=ro`, so a guard bypass still cannot write.
 - **Streamlit has no native tree.** A lazy tree is full-width buttons plus
   `st.session_state`; indentation via spacer columns works and keeps tests
   independent of CSS class names.
