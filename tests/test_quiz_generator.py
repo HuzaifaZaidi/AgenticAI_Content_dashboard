@@ -150,6 +150,32 @@ def test_prompt_forbids_true_false_questions():
     assert "never write true/false" in system
 
 
+def test_options_are_shuffled_with_the_correct_answer():
+    provider = SequenceProvider([quiz(question(1), question(2))])
+
+    result = generate_quiz(provider, LESSON, **ARGS)
+
+    for item in result.doc.questions:
+        assert item.options[item.correct_index] == "Option B"
+        assert set(item.options) == {"Option A", "Option B", "Option C", "Option D"}
+
+
+def test_shuffle_is_deterministic_for_the_same_quiz():
+    first = generate_quiz(
+        SequenceProvider([quiz(question(1), question(2))]), LESSON, **ARGS
+    )
+    second = generate_quiz(
+        SequenceProvider([quiz(question(1), question(2))]), LESSON, **ARGS
+    )
+
+    assert [q.options for q in first.doc.questions] == [
+        q.options for q in second.doc.questions
+    ]
+    assert [q.correct_index for q in first.doc.questions] == [
+        q.correct_index for q in second.doc.questions
+    ]
+
+
 def test_difficulty_labels_are_normalized():
     provider = SequenceProvider(
         [quiz(question(1, difficulty="Beginner"), question(2, difficulty="hard"))]

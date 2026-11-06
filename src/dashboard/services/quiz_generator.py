@@ -6,6 +6,8 @@ exactly one retry. This is a workflow: the code decides every step.
 
 from __future__ import annotations
 
+import hashlib
+import random
 from dataclasses import dataclass
 from pathlib import Path
 from string import Template
@@ -50,6 +52,33 @@ def _describe(error: Exception) -> str:
     return str(error)
 
 
+def _shuffle_options(doc: QuizDoc, lesson_id: int) -> QuizDoc:
+    """Shuffle options so the correct answer is not always first.
+
+    Seeded per question, so the same generated quiz always renders in the
+    same order and `correct_index` follows the correct option.
+    """
+    questions = []
+    for index, item in enumerate(doc.questions):
+        seed = int.from_bytes(
+            hashlib.sha256(
+                f"{lesson_id}:{index}:{item.question}".encode("utf-8")
+            ).digest()[:8],
+            "big",
+        )
+        order = list(range(len(item.options)))
+        random.Random(seed).shuffle(order)
+        questions.append(
+            item.model_copy(
+                update={
+                    "options": [item.options[position] for position in order],
+                    "correct_index": order.index(item.correct_index),
+                }
+            )
+        )
+    return doc.model_copy(update={"questions": questions})
+
+
 def generate_quiz(
     provider: AIProvider,
     lesson: Lesson,
@@ -90,6 +119,7 @@ def generate_quiz(
                 raise ValueError(
                     f"expected {question_count} questions, got {len(doc.questions)}"
                 )
+            doc = _shuffle_options(doc, lesson.id)
             return GeneratedQuiz(
                 doc=doc,
                 prompt_version=PROMPT_VERSION,

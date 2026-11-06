@@ -190,6 +190,7 @@ Numbered so we can reference them later.
 | D-019 | 2026-11-06 | Structure-only UI: selecting a lesson loads no content. On Generate, fetch the lesson, activities, and resolve the best source, then generate from the resolved text. Original content is never rendered. Resolved sources are cached for the session | Selection was fetching content, links, and external pages on every rerun before the user asked for anything. Lazy loading makes selection instant and puts all cost behind the explicit action |
 | D-020 | 2026-11-06 | Repository factory: live Metabase when `METABASE_URL` and `METABASE_API_KEY` are set, otherwise sample; a live failure falls back to sample with a visible banner and error | Live data must never be silently replaced by fixtures. The banner keeps the data source honest. A "Reload data" button clears the cached choice after the connection is fixed |
 | D-021 | 2026-11-06 | Quiz generator enforces exactly four distinct options, one 0-based correct index, both explanations, and the requested question count; one retry then a visible error | This is the TMC contract the platform imports. A silently short or malformed quiz is worse than a retry and an explicit failure |
+| D-022 | 2026-11-06 | Quiz options are shuffled deterministically after validation, with `correct_index` remapped | The model put the correct answer first in 3 of 3 live questions. The seed is per question, so the same quiz always renders in the same order |
 
 ---
 
@@ -363,8 +364,8 @@ purpose.
 - **Models pad binary questions.** A true/false question came back as options
   `['True', '"True"', 'true', 'TRUE']`. Validation rejected it and the retry
   prompt now carries a short reason. Prompt v2 forbids true/false and padding.
-  In one live run the correct answer sat first in 3 of 3 questions, so option
-  shuffling is a planned quality fix.
+  In one live run the correct answer sat first in 3 of 3 questions, so options
+  are now shuffled with a per-question seed and `correct_index` is remapped.
 - **Streamlit has no native tree.** A lazy tree is full-width buttons plus
   `st.session_state`; indentation via spacer columns works and keeps tests
   independent of CSS class names.
