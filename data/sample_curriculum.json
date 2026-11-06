@@ -166,6 +166,7 @@
       "lesson_id": 1010,
       "kind": "quiz",
       "title": "Python Basics Quiz",
+      "url": "https://example.test/quiz/1010",
       "detail": "quiz · 10 min · 10 questions"
     }
   ]

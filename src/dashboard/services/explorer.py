@@ -12,6 +12,7 @@ from dashboard.models import (
     CurriculumCounts,
     Journey,
     Lesson,
+    LessonActivity,
     LessonSummary,
     Module,
     Track,
@@ -46,6 +47,9 @@ class ExplorerService:
 
     def get_lesson(self, lesson_id: int) -> Lesson:
         return self._repo.get_lesson(lesson_id)
+
+    def list_lesson_activities(self, lesson_id: int) -> list[LessonActivity]:
+        return self._repo.list_lesson_activities(lesson_id)
 
     def journeys_for_track(self, track_id: int) -> list[Journey]:
         """Derived journeys for a track. Empty means none, not an error."""

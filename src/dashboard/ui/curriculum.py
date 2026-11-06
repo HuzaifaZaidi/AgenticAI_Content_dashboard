@@ -10,10 +10,12 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 from dashboard.ai.provider import AIProvider
+from dashboard.config import load_settings
 from dashboard.models import (
     Chapter,
     Cohort,
     Course,
+    LessonActivity,
     LessonPath,
     LessonSummary,
     Module,
@@ -21,6 +23,7 @@ from dashboard.models import (
 )
 from dashboard.services.explorer import ExplorerService
 from dashboard.services.lesson_generator import GenerationError, generate_lesson
+from dashboard.services.sources import SourceResolver
 from dashboard.services.tree import TreeLoader
 
 COHORT_KEY = "filter_cohort"
@@ -55,6 +58,36 @@ def _indented_button(
             type="primary" if primary else "secondary",
             use_container_width=True,
         )
+
+
+def _track_label(track: Track) -> str:
+    parts = [track.name]
+    if track.track_type:
+        parts.append(track.track_type)
+    parts.append(f"#{track.id}")
+    return " · ".join(parts)
+
+
+def render_activities(activities: list[LessonActivity]) -> None:
+    if not activities:
+        return
+    st.markdown("**Lesson activities**")
+    rows = [
+        {
+            "Activity": activity.title or activity.kind,
+            "Details": activity.detail,
+            "Link": activity.url or None,
+        }
+        for activity in activities
+    ]
+    st.dataframe(
+        rows,
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "Link": st.column_config.LinkColumn("Link", display_text="Open")
+        },
+    )
 
 
 def _toggle_row(depth: int, node: str, key: str, label: str) -> bool:
@@ -121,7 +154,7 @@ def render_tree(
 
     for track in tracks:
         if not _toggle_row(
-            1, f"track:{track.id}", f"tree_track_{track.id}", track.name
+            1, f"track:{track.id}", f"tree_track_{track.id}", _track_label(track)
         ):
             continue
 
@@ -160,6 +193,7 @@ def render_generation_panel(
     service: ExplorerService,
     provider: AIProvider | None,
     path: LessonPath | None,
+    resolver: SourceResolver,
 ) -> None:
     st.subheader("Generate Content for Lesson")
 
@@ -169,7 +203,9 @@ def render_generation_panel(
 
     lesson = path.lesson
     source = service.get_lesson(lesson.id)
-    has_markdown = bool(source.content.strip())
+    activities = service.list_lesson_activities(lesson.id)
+    resolved = resolver.resolve(source, activities)
+    has_source = resolved is not None and bool(resolved.text.strip())
     with st.container(border=True):
         st.markdown(f"**{lesson.name}**")
         st.caption(
@@ -181,6 +217,10 @@ def render_generation_panel(
                 chapter=path.chapter,
             )
         )
+
+    if resolved is not None and resolved.kind:
+        st.caption(f"Source: {resolved.kind}")
+    render_activities(activities)
 
     st.markdown("**What do you want to generate?**")
     left, right = st.columns(2)
@@ -200,17 +240,21 @@ def render_generation_panel(
         key="option_difficulty",
     )
     button_col.write("")
-    can_generate = provider is not None and has_markdown
+    can_generate = provider is not None and has_source
     clicked = button_col.button(
         "Generate Content",
         type="primary",
         disabled=not can_generate,
         key="generate_button",
     )
-    if not has_markdown:
-        kinds = ", ".join(lesson.materials) or "no materials"
+    if resolved is not None and not resolved.published:
         st.caption(
-            f"This lesson has no Markdown source ({kinds}); "
+            "This Notion page is not published; generation is unavailable."
+        )
+    elif not has_source:
+        kinds = ", ".join(source.materials) or "no materials"
+        st.caption(
+            f"This lesson has no usable source ({kinds}); "
             "generation is unavailable."
         )
     elif provider is None:
@@ -241,14 +285,15 @@ def render_generation_panel(
         ["Lesson (Original)", "Generated HTML", "Generated Quiz"]
     )
 
-    content = source.content
     with original_tab:
-        if has_markdown:
-            st.markdown(content)
-            with st.expander("View Markdown source"):
-                st.code(content, language="markdown")
+        if has_source:
+            st.markdown(resolved.text)
+            with st.expander("View source text"):
+                st.code(resolved.text, language="markdown")
+            if resolved.url:
+                st.caption(f"Source: {resolved.kind} · {resolved.url}")
         else:
-            st.info("This lesson has no Markdown source.")
+            st.info("This lesson has no usable source.")
 
     with html_tab:
         generated = st.session_state.get("generated_lesson")
@@ -273,8 +318,14 @@ def render_generation_panel(
 
 
 def render_curriculum(
-    service: ExplorerService, provider: AIProvider | None
+    service: ExplorerService,
+    provider: AIProvider | None,
+    resolver: SourceResolver | None = None,
 ) -> None:
+    if resolver is None:
+        resolver = SourceResolver(
+            html_base=load_settings().html_cdn_base_url
+        )
     cohorts = service.list_cohorts()
     if not cohorts:
         st.info("No cohorts available.")
@@ -303,5 +354,8 @@ def render_curriculum(
         render_tree(service, TreeLoader(service), cohort)
     with right, st.container(border=True):
         render_generation_panel(
-            service, provider, st.session_state.get(SELECTED_KEY)
+            service,
+            provider,
+            st.session_state.get(SELECTED_KEY),
+            resolver,
         )

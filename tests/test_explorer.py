@@ -172,6 +172,107 @@ def test_history_page_is_an_honest_placeholder():
     assert any("P9" in message.value for message in app.info)
 
 
+def test_track_labels_include_type_and_id():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    assert "foundation · #1" in app.button(key="tree_track_1").label
+
+
+def test_activities_table_links_or_mentions():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_10").click().run()
+    app.button(key="tree_chapter_101").click().run()
+    app.button(key="tree_lesson_1010").click().run()
+
+    table = app.dataframe[0].value
+    assert list(table.columns) == ["Activity", "Details", "Link"]
+    assert table.loc[0, "Link"] != table.loc[0, "Link"]  # NaN: no link
+    assert table.loc[1, "Link"].startswith("https://")
+    assert "questions" in table.loc[1, "Details"]
+
+
+def test_unpublished_notion_message_and_no_generation():
+    def app_fn():
+        from dashboard.models import (
+            Chapter,
+            Cohort,
+            Course,
+            CurriculumCounts,
+            Lesson,
+            LessonSource,
+            LessonSummary,
+            Module,
+            Track,
+        )
+        from dashboard.services.explorer import ExplorerService
+        from dashboard.services.sources import SourceResolver
+        from dashboard.ui.curriculum import render_curriculum
+
+        class Repo:
+            def list_cohorts(self):
+                return [Cohort(id="c1", name="Cohort", course_id=1)]
+
+            def get_course(self, course_id):
+                return Course(id=1, name="Course")
+
+            def counts(self):
+                return CurriculumCounts(1, 1, 1, 1, 1, 1)
+
+            def list_tracks(self, course_id):
+                return [Track(id=1, course_id=course_id, name="Track One")]
+
+            def list_modules(self, track_id):
+                return [Module(id=1, track_id=track_id, name="Module One")]
+
+            def list_chapters(self, module_id):
+                return [Chapter(id=1, module_id=module_id, name="Chapter One")]
+
+            def list_lessons(self, chapter_id):
+                return [
+                    LessonSummary(id=1, chapter_id=chapter_id, name="Lesson One")
+                ]
+
+            def get_lesson(self, lesson_id):
+                return Lesson(
+                    id=1,
+                    chapter_id=0,
+                    name="Lesson One",
+                    content="",
+                    sources=(
+                        LessonSource(
+                            "notion", "3801a19a561780cf95d5e862b2f2fe85"
+                        ),
+                    ),
+                )
+
+            def list_lesson_activities(self, lesson_id):
+                return []
+
+            def list_journeys_for_track(self, track_id):
+                return []
+
+        class Fetcher:
+            def get(self, url):
+                return ""
+
+            def post_json(self, url, payload):
+                return {"recordMap": {"block": {}}}
+
+        render_curriculum(
+            ExplorerService(Repo()), None, SourceResolver(fetcher=Fetcher())
+        )
+
+    app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_1").click().run()
+    app.button(key="tree_chapter_1").click().run()
+    app.button(key="tree_lesson_1").click().run()
+
+    assert any("not published" in item.value for item in app.caption)
+    assert app.button(key="generate_button").disabled is True
+
+
 def test_empty_cohorts_are_not_in_the_selector():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
@@ -216,8 +317,8 @@ def test_material_only_lesson_disables_generation():
     app.button(key="tree_lesson_1201").click().run()
 
     assert app.button(key="generate_button").disabled is True
-    assert any("no Markdown source" in item.value for item in app.caption)
-    assert any("no Markdown source" in item.value for item in app.info)
+    assert any("no usable source" in item.value for item in app.caption)
+    assert any("no usable source" in item.value for item in app.info)
 
 
 def test_hidden_lesson_journey_is_not_shown():
