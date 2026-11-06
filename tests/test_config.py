@@ -59,3 +59,27 @@ def test_valid_timeout_is_parsed(monkeypatch, tmp_path):
     monkeypatch.setenv("AI_TIMEOUT_SECONDS", "12.5")
 
     assert load_settings().ai_timeout_seconds == 12.5
+
+
+def test_settings_reads_metabase(monkeypatch):
+    monkeypatch.setattr("dashboard.config.load_dotenv", lambda: None)
+    monkeypatch.setenv("METABASE_URL", "https://example.test")
+    monkeypatch.setenv("METABASE_API_KEY", "secret-value")
+    monkeypatch.setenv("HTML_CDN_BASE_URL", "https://cdn.example.test/html")
+
+    settings = load_settings()
+
+    assert settings.has_metabase is True
+    assert settings.metabase_url == "https://example.test"
+    assert settings.html_cdn_base_url == "https://cdn.example.test/html"
+    assert "secret-value" not in repr(settings)
+
+
+def test_missing_metabase_is_not_configured(monkeypatch):
+    monkeypatch.setattr("dashboard.config.load_dotenv", lambda: None)
+    monkeypatch.delenv("METABASE_URL", raising=False)
+    monkeypatch.delenv("METABASE_API_KEY", raising=False)
+
+    settings = load_settings()
+
+    assert settings.has_metabase is False

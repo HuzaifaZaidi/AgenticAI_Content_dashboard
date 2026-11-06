@@ -25,10 +25,17 @@ class Settings:
     deepseek_model: str = DEFAULT_MODEL
     sqlite_path: str = DEFAULT_DB_PATH
     ai_timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
+    metabase_url: str | None = None
+    metabase_api_key: str | None = field(default=None, repr=False)
+    html_cdn_base_url: str = ""
 
     @property
     def has_api_key(self) -> bool:
         return bool(self.deepseek_api_key)
+
+    @property
+    def has_metabase(self) -> bool:
+        return bool(self.metabase_url and self.metabase_api_key)
 
 
 def _timeout_from_env() -> float:
@@ -51,4 +58,7 @@ def load_settings() -> Settings:
         deepseek_model=os.getenv("DEEPSEEK_MODEL") or DEFAULT_MODEL,
         sqlite_path=os.getenv("APP_DB_PATH") or DEFAULT_DB_PATH,
         ai_timeout_seconds=_timeout_from_env(),
+        metabase_url=os.getenv("METABASE_URL") or None,
+        metabase_api_key=os.getenv("METABASE_API_KEY") or None,
+        html_cdn_base_url=os.getenv("HTML_CDN_BASE_URL") or "",
     )
