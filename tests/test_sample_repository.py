@@ -13,6 +13,28 @@ def repo():
     return SampleCurriculumRepository.from_file(FIXTURE)
 
 
+def test_courses_are_only_those_reachable_from_a_cohort(repo):
+    assert [course.name for course in repo.list_courses()] == [
+        "MS in Computer Science",
+        "Web Development Program",
+    ]
+
+
+def test_cohorts_are_filtered_by_course(repo):
+    assert [cohort.name for cohort in repo.list_cohorts(1)] == [
+        "MS-CS Feb 2025",
+        "MS-CS Jan 2025",
+    ]
+    assert [cohort.name for cohort in repo.list_cohorts(2)] == [
+        "Web Dev Jan 2025"
+    ]
+
+
+def test_unknown_course_raises_when_listing_cohorts(repo):
+    with pytest.raises(NotFoundError):
+        repo.list_cohorts(999)
+
+
 def test_tracks_are_scoped_to_their_course(repo):
     assert [track.name for track in repo.list_tracks(1)] == [
         "Data Science",
@@ -66,15 +88,11 @@ def test_journeys_are_derived_from_lessons(repo):
 
 
 def test_empty_journeys_never_appear(repo):
-    course_ids = {
-        cohort.course_id
-        for cohort in repo.list_cohorts()
-        if cohort.course_id is not None
-    }
     all_names = {
         journey.name
-        for course_id in course_ids
-        for track in repo.list_tracks(course_id)
+        for course in repo.list_courses()
+        for cohort in repo.list_cohorts(course.id)
+        for track in repo.list_tracks(cohort.course_id)
         for journey in repo.list_journeys_for_track(track.id)
     }
     assert "Empty Journey" not in all_names
@@ -133,10 +151,12 @@ def test_duplicate_ids_are_rejected():
 
 
 def test_cohorts_are_sorted_by_start_date_then_name(repo):
-    assert [cohort.name for cohort in repo.list_cohorts()] == [
+    assert [cohort.name for cohort in repo.list_cohorts(1)] == [
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
-        "Web Dev Jan 2025",
+    ]
+    assert [cohort.name for cohort in repo.list_cohorts(2)] == [
+        "Web Dev Jan 2025"
     ]
 
 
@@ -152,7 +172,7 @@ def test_unknown_course_raises(repo):
 
 
 def test_empty_cohorts_are_hidden(repo):
-    names = [cohort.name for cohort in repo.list_cohorts()]
+    names = [cohort.name for cohort in repo.list_cohorts(1)]
     assert "Legacy Cohort" not in names
     assert "Empty Batch" not in names
 

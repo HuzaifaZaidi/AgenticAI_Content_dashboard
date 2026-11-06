@@ -34,11 +34,21 @@ class NotFoundError(Exception):
 
 
 class CurriculumRepository(Protocol):
-    def list_cohorts(self) -> list[Cohort]:
-        """Cohorts whose course has at least one visible track.
+    def list_courses(self) -> list[Course]:
+        """Courses with at least one visible track and one linked cohort.
 
-        Cohorts with a null course, or whose course has no usable track, are
-        never returned.
+        A course is a ``course_contents`` row. The business ``courses`` table
+        has no verified mapping and is never used for navigation.
+        """
+        ...
+
+    def list_cohorts(self, course_id: int) -> list[Cohort]:
+        """Cohorts linked to this course through the journey chain.
+
+        The verified chain is
+        ``components_course_cohorts`` -> ``user_journeys_components`` ->
+        ``user_journeys``. Cohorts the selected course cannot reach are never
+        returned. An unknown ``course_id`` raises ``NotFoundError``.
         """
         ...
 
@@ -47,7 +57,11 @@ class CurriculumRepository(Protocol):
         ...
 
     def list_tracks(self, course_id: int) -> list[Track]:
-        """Tracks whose subtree contains at least one usable lesson."""
+        """Tracks linked to this exact course content, in ``track_order``.
+
+        Only tracks from ``tracks_learn_content_links`` are returned; tracks
+        are never grouped by ``master_track_name`` or deduplicated by name.
+        """
         ...
 
     def counts(self) -> CurriculumCounts:

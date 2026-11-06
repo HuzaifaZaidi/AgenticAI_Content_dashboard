@@ -24,8 +24,11 @@ class ExplorerService:
     def __init__(self, repository: CurriculumRepository) -> None:
         self._repo = repository
 
-    def list_cohorts(self) -> list[Cohort]:
-        return self._repo.list_cohorts()
+    def list_courses(self) -> list[Course]:
+        return self._repo.list_courses()
+
+    def list_cohorts(self, course_id: int) -> list[Cohort]:
+        return self._repo.list_cohorts(course_id)
 
     def get_course(self, course_id: int) -> Course:
         return self._repo.get_course(course_id)

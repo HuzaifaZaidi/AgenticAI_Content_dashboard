@@ -103,6 +103,17 @@ class SampleCurriculumRepository:
             for cohort in self._cohorts.values()
             if cohort.course_id in self._visible_course_ids
         ]
+        self._visible_courses = sorted(
+            (
+                course
+                for course in self._courses.values()
+                if any(
+                    cohort.course_id == course.id
+                    for cohort in self._visible_cohorts
+                )
+            ),
+            key=lambda course: (course.name, course.id),
+        )
 
         self._reachable_course_ids = {
             cohort.course_id
@@ -200,9 +211,23 @@ class SampleCurriculumRepository:
             key=lambda track: track.name,
         )
 
-    def list_cohorts(self) -> list[Cohort]:
-        by_name = sorted(self._visible_cohorts, key=lambda cohort: cohort.name)
-        return sorted(by_name, key=lambda cohort: cohort.start_date, reverse=True)
+    def list_courses(self) -> list[Course]:
+        return list(self._visible_courses)
+
+    def list_cohorts(self, course_id: int) -> list[Cohort]:
+        if course_id not in self._courses:
+            raise NotFoundError(f"course {course_id} not found")
+        by_name = sorted(
+            (
+                cohort
+                for cohort in self._visible_cohorts
+                if cohort.course_id == course_id
+            ),
+            key=lambda cohort: cohort.name,
+        )
+        return sorted(
+            by_name, key=lambda cohort: cohort.start_date, reverse=True
+        )
 
     def get_course(self, course_id: int) -> Course:
         try:

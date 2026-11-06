@@ -33,9 +33,11 @@ from dashboard.services.tree import TreeLoader
 from dashboard.storage.db import GenerationStore
 
 COHORT_KEY = "filter_cohort"
+COURSE_KEY = "filter_course"
 EXPANDED_KEY = "expanded_nodes"
 SELECTED_KEY = "selected_lesson_path"
 ACTIVE_COHORT_KEY = "active_cohort_id"
+ACTIVE_COURSE_KEY = "active_course_id"
 
 
 def _indented_button(
@@ -168,7 +170,7 @@ def render_tree(
 
     course = service.get_course(cohort.course_id)
     st.markdown(f"**📁 {course.name}**")
-    st.caption("Tracks grouped by the course's programme (derived).")
+    st.caption("Tracks linked to this curriculum (course_contents).")
 
     expanded = st.session_state.get(EXPANDED_KEY, set())
     tracks = loader.tracks(course.id)
@@ -468,9 +470,26 @@ def render_curriculum(
         )
     if store is None:
         store = GenerationStore(load_settings().sqlite_path)
-    cohorts = service.list_cohorts()
+    courses = service.list_courses()
+    if not courses:
+        st.info("No courses available.")
+        return
+
+    course = st.selectbox(
+        "Course / Curriculum",
+        courses,
+        format_func=lambda item: item.name,
+        key=COURSE_KEY,
+    )
+    if st.session_state.get(ACTIVE_COURSE_KEY) != course.id:
+        st.session_state[ACTIVE_COURSE_KEY] = course.id
+        st.session_state[EXPANDED_KEY] = set()
+        st.session_state[SELECTED_KEY] = None
+        st.session_state.pop(COHORT_KEY, None)
+
+    cohorts = service.list_cohorts(course.id)
     if not cohorts:
-        st.info("No cohorts available.")
+        st.info("No cohorts are linked to this curriculum.")
         return
 
     cohort = st.selectbox(
@@ -479,8 +498,8 @@ def render_curriculum(
         format_func=lambda item: item.name,
         key=COHORT_KEY,
     )
-    if st.session_state.get(ACTIVE_COHORT_KEY) != cohort.id:
-        st.session_state[ACTIVE_COHORT_KEY] = cohort.id
+    if st.session_state.get(ACTIVE_COHORT_KEY) != (course.id, cohort.id):
+        st.session_state[ACTIVE_COHORT_KEY] = (course.id, cohort.id)
         st.session_state[EXPANDED_KEY] = set()
         st.session_state[SELECTED_KEY] = None
 

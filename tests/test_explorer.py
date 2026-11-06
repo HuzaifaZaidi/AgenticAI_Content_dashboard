@@ -30,16 +30,25 @@ def service():
     return ExplorerService(SampleCurriculumRepository.from_file(SAMPLE))
 
 
-def test_service_lists_cohorts(service):
-    assert [cohort.name for cohort in service.list_cohorts()] == [
+def test_service_lists_courses(service):
+    assert [course.name for course in service.list_courses()] == [
+        "MS in Computer Science",
+        "Web Development Program",
+    ]
+
+
+def test_service_filters_cohorts_by_course(service):
+    assert [cohort.name for cohort in service.list_cohorts(1)] == [
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
-        "Web Dev Jan 2025",
+    ]
+    assert [cohort.name for cohort in service.list_cohorts(2)] == [
+        "Web Dev Jan 2025"
     ]
 
 
 def test_service_resolves_the_cohort_course(service):
-    cohort = service.list_cohorts()[0]
+    cohort = service.list_cohorts(1)[0]
     assert service.get_course(cohort.course_id).name == "MS in Computer Science"
 
 
@@ -52,7 +61,7 @@ def test_service_lists_tracks_for_a_course(service):
 
 
 def test_service_walks_the_hierarchy(service):
-    cohort = service.list_cohorts()[0]
+    cohort = service.list_cohorts(1)[0]
     course = service.get_course(cohort.course_id)
     track = service.list_tracks(course.id)[0]
     module = service.list_modules(track.id)[0]
@@ -67,7 +76,7 @@ def test_service_walks_the_hierarchy(service):
 
 
 def test_breadcrumb_omits_missing_levels(service):
-    cohort = service.list_cohorts()[0]
+    cohort = service.list_cohorts(1)[0]
     course = service.get_course(cohort.course_id)
     track = service.list_tracks(course.id)[0]
     module = service.list_modules(track.id)[0]
@@ -106,6 +115,10 @@ def test_app_starts_with_the_latest_cohort():
     assert not app.exception
     assert app.title[0].value == "Program Internal Dashboard"
     assert app.sidebar.radio(key="nav").value == "Curriculum"
+    assert (
+        app.selectbox(key="filter_course").value.name
+        == "MS in Computer Science"
+    )
     assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
     assert any("3 cohorts" in caption.value for caption in app.caption)
     assert any("9 lessons" in caption.value for caption in app.caption)
@@ -178,11 +191,30 @@ def test_switching_cohorts_clears_expansion_and_selection():
     app.button(key="tree_chapter_1_10_101").click().run()
     app.button(key="tree_lesson_1_10_101_1010").click().run()
 
-    app.selectbox(key="filter_cohort").select_index(2).run()
+    app.selectbox(key="filter_cohort").select_index(1).run()
 
-    assert any("Web Development Program" in item.value for item in app.markdown)
+    assert any("MS in Computer Science" in item.value for item in app.markdown)
     assert "tree_module_1_10" not in [button.key for button in app.button]
     assert any("Select a lesson from the tree." in item.value for item in app.info)
+
+
+def test_switching_courses_filters_cohorts_and_clears_selection():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_1_10").click().run()
+
+    app.selectbox(key="filter_course").select_index(1).run()
+
+    assert list(app.selectbox(key="filter_cohort").options) == [
+        "Web Dev Jan 2025"
+    ]
+    assert any(
+        "Web Development Program" in item.value for item in app.markdown
+    )
+    assert "tree_module_1_10" not in [button.key for button in app.button]
+    assert any(
+        "Select a lesson from the tree." in item.value for item in app.info
+    )
 
 
 def test_history_page_starts_empty():
@@ -255,8 +287,11 @@ def test_unpublished_notion_message_and_no_generation():
                 raise AssertionError("model should not be called")
 
         class Repo:
-            def list_cohorts(self):
-                return [Cohort(id="c1", name="Cohort", course_id=1)]
+            def list_courses(self):
+                return [Course(id=1, name="Course")]
+
+            def list_cohorts(self, course_id):
+                return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
             def get_course(self, course_id):
                 return Course(id=1, name="Course")
@@ -328,10 +363,13 @@ def test_unpublished_notion_message_and_no_generation():
 def test_empty_cohorts_are_not_in_the_selector():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
+    assert list(app.selectbox(key="filter_course").options) == [
+        "MS in Computer Science",
+        "Web Development Program",
+    ]
     assert list(app.selectbox(key="filter_cohort").options) == [
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
-        "Web Dev Jan 2025",
     ]
 
 
@@ -350,8 +388,11 @@ def test_shared_nodes_across_expanded_tracks_get_unique_keys():
         from dashboard.ui.curriculum import render_curriculum
 
         class Repo:
-            def list_cohorts(self):
-                return [Cohort(id="c1", name="Cohort", course_id=1)]
+            def list_courses(self):
+                return [Course(id=1, name="Course")]
+
+            def list_cohorts(self, course_id):
+                return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
             def get_course(self, course_id):
                 return Course(id=1, name="Course")
@@ -412,7 +453,7 @@ def test_empty_nodes_are_not_rendered():
 
     assert "tree_track_4" not in [button.key for button in app.button]
 
-    app.selectbox(key="filter_cohort").select_index(2).run()
+    app.selectbox(key="filter_course").select_index(1).run()
     app.button(key="tree_track_2").click().run()
     assert "tree_module_2_21" not in [button.key for button in app.button]
 
@@ -453,8 +494,11 @@ def test_material_only_lesson_reports_no_source_without_calling_model():
                 raise AssertionError("model should not be called")
 
         class Repo:
-            def list_cohorts(self):
-                return [Cohort(id="c1", name="Cohort", course_id=1)]
+            def list_courses(self):
+                return [Course(id=1, name="Course")]
+
+            def list_cohorts(self, course_id):
+                return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
             def get_course(self, course_id):
                 return Course(id=1, name="Course")
@@ -550,8 +594,11 @@ def test_successful_generation_is_saved_and_enables_download():
                 )
 
         class Repo:
-            def list_cohorts(self):
-                return [Cohort(id="c1", name="Cohort", course_id=1)]
+            def list_courses(self):
+                return [Course(id=1, name="Course")]
+
+            def list_cohorts(self, course_id):
+                return [Cohort(id="c1", name="Cohort", course_id=course_id)]
 
             def get_course(self, course_id):
                 return Course(id=1, name="Course")
