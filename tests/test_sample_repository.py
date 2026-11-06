@@ -67,8 +67,16 @@ def test_journeys_are_derived_from_lessons(repo):
 
 
 def test_empty_journeys_never_appear(repo):
+    course_ids = {
+        cohort.course_id
+        for cohort in repo.list_cohorts()
+        if cohort.course_id is not None
+    }
     all_names = {
-        journey.name for track in repo.list_tracks() for journey in repo.list_journeys_for_track(track.id)
+        journey.name
+        for course_id in course_ids
+        for track in repo.list_tracks(course_id)
+        for journey in repo.list_journeys_for_track(track.id)
     }
     assert "Empty Journey" not in all_names
 

@@ -99,9 +99,7 @@ class SampleCurriculumRepository:
     def _sorted(items: list) -> list:
         return sorted(items, key=lambda item: (item.position, item.name))
 
-    def list_tracks(self, course_id: int | None = None) -> list[Track]:
-        if course_id is None:
-            return sorted(self._tracks.values(), key=lambda track: track.name)
+    def list_tracks(self, course_id: int) -> list[Track]:
         if course_id not in self._courses:
             raise NotFoundError(f"course {course_id} not found")
         return sorted(

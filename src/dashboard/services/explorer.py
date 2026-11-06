@@ -29,7 +29,7 @@ class ExplorerService:
     def get_course(self, course_id: int) -> Course:
         return self._repo.get_course(course_id)
 
-    def list_tracks(self, course_id: int | None = None) -> list[Track]:
+    def list_tracks(self, course_id: int) -> list[Track]:
         return self._repo.list_tracks(course_id)
 
     def counts(self) -> CurriculumCounts:

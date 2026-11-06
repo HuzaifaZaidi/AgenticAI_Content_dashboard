@@ -70,7 +70,7 @@ def test_breadcrumb_omits_missing_levels(service):
 
 
 def test_journeys_for_track_returns_derived_matches(service):
-    track = service.list_tracks()[0]
+    track = service.list_tracks(1)[0]
     assert [journey.name for journey in service.journeys_for_track(track.id)] == [
         "Data Science Pro"
     ]
@@ -88,37 +88,82 @@ def test_counts_come_from_one_repository_call(service):
     ) == (5, 3, 4, 5, 6, 8)
 
 
-def test_app_starts_without_exception():
+def test_app_starts_with_the_latest_cohort():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     assert not app.exception
     assert app.title[0].value == "Program Internal Dashboard"
     assert app.sidebar.radio(key="nav").value == "Curriculum"
+    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
     assert any("5 cohorts" in caption.value for caption in app.caption)
     assert any("8 lessons" in caption.value for caption in app.caption)
 
 
-def test_filters_cascade_from_track_to_chapter():
+def test_course_and_tracks_render_under_the_cohort():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    assert app.selectbox(key="filter_track").value.name == "Data Science"
-    assert app.selectbox(key="filter_module_1").value.name == "Python Foundations"
-    assert app.selectbox(key="filter_chapter_10").value.name == "Python Basics"
+    assert any("MS in Computer Science" in item.value for item in app.markdown)
+    assert "Data Science" in app.button(key="tree_track_1").label
+    assert "Machine Learning" in app.button(key="tree_track_3").label
+    assert "Empty Track" in app.button(key="tree_track_4").label
+    assert "tree_module_10" not in [button.key for button in app.button]
 
 
-def test_lessons_list_is_scoped_to_the_chapter():
+def test_expanding_track_module_chapter_reveals_lessons():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    options = list(app.radio(key="lesson_choice_101").options)
-    assert options == ["Python Basics Review", "Loops and Conditionals"]
+    app.button(key="tree_track_1").click().run()
+    assert "Python Foundations" in app.button(key="tree_module_10").label
+    assert "Statistics" in app.button(key="tree_module_11").label
+
+    app.button(key="tree_module_10").click().run()
+    assert "Python Basics" in app.button(key="tree_chapter_101").label
+    assert "Advanced Python" in app.button(key="tree_chapter_100").label
+
+    app.button(key="tree_chapter_101").click().run()
+    assert app.button(key="tree_lesson_1010").label == "Python Basics Review"
+    assert app.button(key="tree_lesson_1011").label == "Loops and Conditionals"
 
 
-def test_generation_controls_exist_and_export_is_disabled():
+def test_selecting_a_lesson_fills_the_generation_panel():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_10").click().run()
+    app.button(key="tree_chapter_101").click().run()
+    app.button(key="tree_lesson_1010").click().run()
+
+    assert any("Python Basics Review" in item.value for item in app.markdown)
+    assert any(
+        "MS-CS Feb 2025 / MS in Computer Science / Data Science / "
+        "Python Foundations / Python Basics" in caption.value
+        for caption in app.caption
+    )
     assert app.checkbox(key="option_html").value is True
     assert app.button(key="generate_button").label == "Generate Content"
     assert app.button(key="download_html_button").disabled is True
+
+
+def test_no_lesson_selected_keeps_the_panel_empty():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    assert any("Select a lesson from the tree." in item.value for item in app.info)
+    assert "option_html" not in [checkbox.key for checkbox in app.checkbox]
+
+
+def test_switching_cohorts_clears_expansion_and_selection():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_10").click().run()
+    app.button(key="tree_chapter_101").click().run()
+    app.button(key="tree_lesson_1010").click().run()
+
+    app.selectbox(key="filter_cohort").select_index(2).run()
+
+    assert any("Web Development Program" in item.value for item in app.markdown)
+    assert "tree_module_10" not in [button.key for button in app.button]
+    assert any("Select a lesson from the tree." in item.value for item in app.info)
 
 
 def test_history_page_is_an_honest_placeholder():
