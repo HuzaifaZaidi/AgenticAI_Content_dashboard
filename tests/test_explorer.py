@@ -30,6 +30,12 @@ def service():
     return ExplorerService(SampleCurriculumRepository.from_file(SAMPLE))
 
 
+def choose_cohort(app, index=1):
+    """Pick a real cohort; index 0 is the placeholder."""
+    app.selectbox(key="filter_cohort").select_index(index).run()
+    return app
+
+
 def test_service_lists_courses(service):
     assert [course.name for course in service.list_courses()] == [
         "MS in Computer Science",
@@ -117,7 +123,7 @@ def test_counts_come_from_one_repository_call(service):
     ) == (5, 2, 4, 4, 5, 9)
 
 
-def test_app_starts_with_the_latest_cohort():
+def test_app_starts_with_a_cohort_placeholder():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     assert not app.exception
@@ -127,13 +133,19 @@ def test_app_starts_with_the_latest_cohort():
         app.selectbox(key="filter_course").value.name
         == "MS in Computer Science"
     )
-    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
+    assert app.selectbox(key="filter_cohort").value is None
+    assert list(app.selectbox(key="filter_cohort").options)[0] == (
+        "— choose a cohort —"
+    )
+    assert "tree_track_1" not in [button.key for button in app.button]
+    assert any("Select a cohort" in item.value for item in app.info)
     assert any("5 cohorts" in caption.value for caption in app.caption)
     assert any("9 lessons" in caption.value for caption in app.caption)
 
 
 def test_course_and_tracks_render_under_the_cohort():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     assert any("MS in Computer Science" in item.value for item in app.markdown)
     assert "Data Science" in app.button(key="tree_track_1").label
@@ -144,6 +156,7 @@ def test_course_and_tracks_render_under_the_cohort():
 
 def test_expanding_track_module_chapter_reveals_lessons():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     app.button(key="tree_track_1").click().run()
     assert "Python Foundations" in app.button(key="tree_module_1_10").label
@@ -166,6 +179,7 @@ def test_expanding_track_module_chapter_reveals_lessons():
 
 def test_selecting_a_lesson_fills_the_generation_panel():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_10").click().run()
@@ -193,13 +207,14 @@ def test_no_lesson_selected_keeps_the_panel_empty():
 
 def test_switching_cohorts_clears_expansion_and_selection():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_10").click().run()
     app.button(key="tree_chapter_1_10_101").click().run()
     app.button(key="tree_lesson_1_10_101_1010").click().run()
 
-    app.selectbox(key="filter_cohort").select_index(1).run()
+    app.selectbox(key="filter_cohort").select_index(2).run()
 
     assert any("MS in Computer Science" in item.value for item in app.markdown)
     assert "tree_module_1_10" not in [button.key for button in app.button]
@@ -208,21 +223,23 @@ def test_switching_cohorts_clears_expansion_and_selection():
 
 def test_switching_courses_filters_cohorts_and_clears_selection():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_10").click().run()
 
     app.selectbox(key="filter_course").select_index(1).run()
 
+    assert (
+        app.selectbox(key="filter_course").value.name
+        == "Web Development Program"
+    )
     assert list(app.selectbox(key="filter_cohort").options) == [
-        "Web Dev Jan 2025"
+        "— choose a cohort —",
+        "Web Dev Jan 2025",
     ]
-    assert any(
-        "Web Development Program" in item.value for item in app.markdown
-    )
+    assert app.selectbox(key="filter_cohort").value is None
     assert "tree_module_1_10" not in [button.key for button in app.button]
-    assert any(
-        "Select a lesson from the tree." in item.value for item in app.info
-    )
+    assert any("Select a cohort" in item.value for item in app.info)
 
 
 def test_history_page_starts_empty():
@@ -236,6 +253,7 @@ def test_history_page_starts_empty():
 
 def test_unique_track_names_stay_friendly():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     assert app.button(key="tree_track_1").label == "▸ Data Science"
     assert app.button(key="tree_track_3").label == "▸ Machine Learning"
@@ -307,6 +325,7 @@ def test_duplicate_track_names_show_type_and_id():
         render_curriculum(ExplorerService(Repo()), provider=None)
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app = choose_cohort(app)
     assert app.button(key="tree_track_60").label.endswith(
         "AI Engineering · specialisation · #60"
     )
@@ -375,6 +394,7 @@ def test_track_without_authored_lessons_shows_a_note():
         render_curriculum(ExplorerService(Repo()), provider=None)
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_2").click().run()
 
     assert not app.exception
@@ -447,6 +467,7 @@ def test_duplicate_course_names_show_id():
 
 def test_selecting_lesson_does_not_render_source_content():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_10").click().run()
     app.button(key="tree_chapter_1_10_101").click().run()
@@ -459,6 +480,7 @@ def test_selecting_lesson_does_not_render_source_content():
 
 def test_selected_lesson_shows_strapi_id_and_activity_links():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_10").click().run()
     app.button(key="tree_chapter_1_10_101").click().run()
@@ -560,6 +582,7 @@ def test_unpublished_notion_message_and_no_generation():
         )
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_1").click().run()
     app.button(key="tree_chapter_1_1_1").click().run()
@@ -585,6 +608,7 @@ def test_empty_cohorts_are_not_in_the_selector():
         "Cohorts without a verified curriculum",
     ]
     assert list(app.selectbox(key="filter_cohort").options) == [
+        "— choose a cohort —",
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
     ]
@@ -599,9 +623,12 @@ def test_unassigned_cohorts_are_visible_in_their_own_group():
     ).run()
 
     assert list(app.selectbox(key="filter_cohort").options) == [
+        "— choose a cohort —",
         "Legacy Cohort",
         "Empty Batch",
     ]
+    assert app.selectbox(key="filter_cohort").value is None
+    app.selectbox(key="filter_cohort").select_index(1).run()
     assert any(
         "no verified" in item.value.lower() for item in app.info
     )
@@ -701,6 +728,7 @@ def test_shared_nodes_across_expanded_tracks_get_unique_keys():
         render_curriculum(ExplorerService(Repo()), provider=None)
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_track_2").click().run()
     assert not app.exception, [str(item.value) for item in app.exception]
@@ -724,6 +752,7 @@ def test_shared_nodes_across_expanded_tracks_get_unique_keys():
 
 def test_empty_nodes_are_not_rendered():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     assert "tree_track_4" in [button.key for button in app.button]
     app.button(key="tree_track_4").click().run()
@@ -732,6 +761,7 @@ def test_empty_nodes_are_not_rendered():
     )
 
     app.selectbox(key="filter_course").select_index(1).run()
+    app.selectbox(key="filter_cohort").select_index(1).run()
     app.button(key="tree_track_2").click().run()
     assert "tree_module_2_21" not in [button.key for button in app.button]
 
@@ -741,6 +771,7 @@ def test_empty_nodes_are_not_rendered():
 
 def test_empty_lesson_is_not_rendered():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     app.button(key="tree_track_3").click().run()
     app.button(key="tree_module_3_12").click().run()
@@ -820,6 +851,7 @@ def test_material_only_lesson_reports_no_source_without_calling_model():
         )
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_1").click().run()
     app.button(key="tree_chapter_1_1_1").click().run()
@@ -832,6 +864,7 @@ def test_material_only_lesson_reports_no_source_without_calling_model():
 
 def test_hidden_lesson_journey_is_not_shown():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
 
     app.button(key="tree_track_3").click().run()
 
@@ -931,6 +964,7 @@ def test_successful_generation_is_saved_and_enables_download():
         )
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app = choose_cohort(app)
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_1_1").click().run()
     app.button(key="tree_chapter_1_1_1").click().run()

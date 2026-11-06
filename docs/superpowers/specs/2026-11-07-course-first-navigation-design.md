@@ -41,7 +41,8 @@ chapter 67 -> lesson 47.
 1. First selector: visible `course_contents`, labelled `Course / Curriculum`.
    The business `courses` table mapping is unverified and is not used.
 2. Second selector: only cohorts associated with that course content through
-   the verified journey chain.
+   the verified journey chain. It defaults to `— choose a cohort —`; the tree
+   renders only after a cohort is chosen.
 3. Tree: only tracks linked to that exact course content by
    `tracks_learn_content_links`, in `course_contents.track_order`.
 4. Modules/chapters/lessons follow `tracks.module_order`,
@@ -106,7 +107,8 @@ Live example: content 34's `track_order` names a fifth slug,
 1. Course selector appears first and lists only course contents with at least
    one linked track (which may contain no authored lesson) and at least one
    linked cohort.
-2. Cohort selector lists only cohorts linked to the selected course content.
+2. Cohort selector lists only cohorts linked to the selected course content,
+   starts at `— choose a cohort —`, and does not auto-select the first row.
 3. Track list equals the independent `tracks_learn_content_links` result for
    that course content; unrelated master-name variants do not appear.
 4. Tracks 33/57/60/62 do not appear for DS2609A; 75/76/77/79 do. Tracks

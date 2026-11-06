@@ -48,6 +48,7 @@ UNASSIGNED_COURSE = Course(
     id=UNASSIGNED_COURSE_ID,
     name="Cohorts without a verified curriculum",
 )
+COHORT_PLACEHOLDER = "— choose a cohort —"
 
 
 def _indented_button(
@@ -591,20 +592,27 @@ def render_curriculum(
 
     cohort = st.selectbox(
         "Cohort",
-        cohorts,
-        format_func=lambda item: item.name,
+        [None] + cohorts,
+        format_func=lambda item: (
+            COHORT_PLACEHOLDER if item is None else item.name
+        ),
         key=COHORT_KEY,
     )
-    if st.session_state.get(ACTIVE_COHORT_KEY) != (course.id, cohort.id):
+    if cohort is None:
+        st.session_state.pop(ACTIVE_COHORT_KEY, None)
+        st.session_state[EXPANDED_KEY] = set()
+        st.session_state[SELECTED_KEY] = None
+    elif st.session_state.get(ACTIVE_COHORT_KEY) != (course.id, cohort.id):
         st.session_state[ACTIVE_COHORT_KEY] = (course.id, cohort.id)
         st.session_state[EXPANDED_KEY] = set()
         st.session_state[SELECTED_KEY] = None
 
-    details = " · ".join(
-        part for part in (cohort.course_type, cohort.start_date) if part
-    )
-    if details:
-        st.caption(details)
+    if cohort is not None:
+        details = " · ".join(
+            part for part in (cohort.course_type, cohort.start_date) if part
+        )
+        if details:
+            st.caption(details)
 
     left, right = st.columns([1, 1.3], gap="large")
     with left, st.container(border=True):
@@ -614,6 +622,8 @@ def render_curriculum(
                 "These cohorts have no verified journey → course_content "
                 "link, so no curriculum tree is available."
             )
+        elif cohort is None:
+            st.info("Select a cohort to view its curriculum.")
         else:
             render_tree(service, TreeLoader(service), cohort)
     with right, st.container(border=True):
