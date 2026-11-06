@@ -464,6 +464,16 @@ def test_duplicate_course_names_show_id():
         "Same · #2",
     ]
 
+    finder_options = list(app.selectbox(key="find_cohort").options)
+    assert len(finder_options) == len(set(finder_options))
+    assert any("course #1" in option for option in finder_options)
+    assert any("course #2" in option for option in finder_options)
+
+    app.selectbox(key="find_cohort").select_index(1).run()
+    assert app.selectbox(key="filter_course").value.id == 1
+    app.selectbox(key="find_cohort").select_index(2).run()
+    assert app.selectbox(key="filter_course").value.id == 2
+
 
 def test_selecting_lesson_does_not_render_source_content():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
@@ -630,7 +640,7 @@ def test_unassigned_cohorts_are_visible_in_their_own_group():
     assert app.selectbox(key="filter_cohort").value is None
     app.selectbox(key="filter_cohort").select_index(1).run()
     assert any(
-        "no verified" in item.value.lower() for item in app.info
+        "no reachable curriculum" in item.value.lower() for item in app.info
     )
     assert "tree_track_1" not in [button.key for button in app.button]
 
@@ -652,15 +662,54 @@ def test_find_a_cohort_sets_its_course_and_cohort():
     assert app.selectbox(key="filter_cohort").value.name == "Web Dev Jan 2025"
 
 
+def test_find_a_cohort_sets_a_cohort_in_the_same_course():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    finder = app.selectbox(key="find_cohort")
+    labels = list(finder.options)
+    target = next(
+        label for label in labels if label.startswith("MS-CS Jan 2025")
+    )
+    finder.select_index(labels.index(target)).run()
+
+    assert (
+        app.selectbox(key="filter_course").value.name
+        == "MS in Computer Science"
+    )
+    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+
+
+def test_manual_cohort_change_clears_the_finder_selection():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    finder = app.selectbox(key="find_cohort")
+    labels = list(finder.options)
+    target = next(
+        label for label in labels if label.startswith("MS-CS Jan 2025")
+    )
+    app.selectbox(key="find_cohort").select_index(labels.index(target)).run()
+    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+
+    # Options are [placeholder, MS-CS Feb 2025, MS-CS Jan 2025].
+    app.selectbox(key="filter_cohort").select_index(1).run()
+    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
+    assert app.selectbox(key="find_cohort").value is None
+
+    labels = list(app.selectbox(key="find_cohort").options)
+    target = next(
+        label for label in labels if label.startswith("MS-CS Jan 2025")
+    )
+    app.selectbox(key="find_cohort").select_index(labels.index(target)).run()
+    assert app.selectbox(key="filter_cohort").value.name == "MS-CS Jan 2025"
+
+
 def test_find_a_cohort_can_reach_an_unassigned_cohort():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     finder = app.selectbox(key="find_cohort")
     labels = list(finder.options)
     target = next(
-        label
-        for label in labels
-        if label.startswith("Legacy Cohort — Cohorts without")
+        label for label in labels if label.startswith("Empty Batch — Cohorts")
     )
     finder.select_index(labels.index(target)).run()
 
@@ -668,7 +717,7 @@ def test_find_a_cohort_can_reach_an_unassigned_cohort():
         app.selectbox(key="filter_course").value.name
         == "Cohorts without a verified curriculum"
     )
-    assert app.selectbox(key="filter_cohort").value.name == "Legacy Cohort"
+    assert app.selectbox(key="filter_cohort").value.name == "Empty Batch"
 
 
 def test_shared_nodes_across_expanded_tracks_get_unique_keys():

@@ -64,9 +64,10 @@ and Strapi (db 79) in one query.
 
 Both declared journey-to-content link tables are unioned. The standard table
 alone leaves 204 cohorts unreachable; the AlmaX table covers them. A cohort
-with no verified content link is shown under
-`Cohorts without a verified curriculum` with an explanation, never assigned to
-a course by guesswork. A global `Find a cohort (any course)` selector sets the
+with no reachable curriculum (no journey -> content link to a content with
+linked tracks) is shown under `Cohorts without a verified curriculum` with an
+explanation, never assigned to a course by guesswork. A global
+`Find a cohort (any course)` selector sets the
 course and cohort automatically; changing the course filters the cohort list.
 
 ## 4. Ordering
@@ -119,7 +120,7 @@ Live example: content 34's `track_order` names a fifth slug,
    fallback.
 7. Selecting a lesson still fills `Generate Content for Lesson`.
 8. Every RR cohort is reachable: assigned cohorts appear under their course;
-   the 22 with no verified link appear under
+   the 22 with no reachable curriculum appear under
    `Cohorts without a verified curriculum`.
 9. Searching a cohort in the global finder sets its course and cohort;
    changing the course filters the cohort list.

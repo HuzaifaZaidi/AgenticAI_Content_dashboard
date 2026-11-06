@@ -94,12 +94,15 @@ def _course_labels(courses: list[Course]) -> dict[int, str]:
 def _find_labels(
     pairs: list[tuple[Course, Cohort]],
 ) -> dict[tuple[Course, Cohort], str]:
-    counts = Counter(cohort.name for _course, cohort in pairs)
+    cohort_counts = Counter(cohort.name for _course, cohort in pairs)
+    course_counts = Counter(course.name for course, _cohort in pairs)
     labels: dict[tuple[Course, Cohort], str] = {}
     for course, cohort in pairs:
         base = cohort.name or f"Cohort {cohort.id[:8]}"
         label = f"{base} — {course.name}"
-        if counts[cohort.name] > 1:
+        if course_counts[course.name] > 1:
+            label += f" · course #{course.id}"
+        if cohort_counts[cohort.name] > 1:
             label += f" (#{cohort.id[:8]})"
         labels[(course, cohort)] = label
     return labels
@@ -566,6 +569,8 @@ def render_curriculum(
         st.session_state[EXPANDED_KEY] = set()
         st.session_state[SELECTED_KEY] = None
         st.session_state[LAST_FIND_KEY] = finder
+    elif finder is None:
+        st.session_state.pop(LAST_FIND_KEY, None)
 
     course = st.selectbox(
         "Course / Curriculum",
@@ -606,6 +611,9 @@ def render_curriculum(
         st.session_state[ACTIVE_COHORT_KEY] = (course.id, cohort.id)
         st.session_state[EXPANDED_KEY] = set()
         st.session_state[SELECTED_KEY] = None
+        if st.session_state.get(LAST_FIND_KEY) is not None:
+            st.session_state[CLEAR_FIND_KEY] = True
+            st.rerun()
 
     if cohort is not None:
         details = " · ".join(
@@ -619,8 +627,8 @@ def render_curriculum(
         st.subheader("Curriculum Explorer")
         if course.id == UNASSIGNED_COURSE_ID:
             st.info(
-                "These cohorts have no verified journey → course_content "
-                "link, so no curriculum tree is available."
+                "These cohorts have no reachable curriculum: no journey → "
+                "course_content link leads to a course with linked tracks."
             )
         elif cohort is None:
             st.info("Select a cohort to view its curriculum.")
