@@ -1,7 +1,7 @@
 """App-owned SQLite storage.
 
-Never the source database. Holds generated artifacts, token usage, and
-approvals so work survives a restart.
+Never the source database. Holds generated artifacts and token usage so work
+survives a restart.
 """
 
 from __future__ import annotations
@@ -24,12 +24,6 @@ CREATE TABLE IF NOT EXISTS generations (
     tokens_out INTEGER,
     output_json TEXT NOT NULL,
     created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS approvals (
-    generation_id INTEGER PRIMARY KEY,
-    approved_at TEXT NOT NULL,
-    FOREIGN KEY (generation_id) REFERENCES generations(id)
 );
 """
 
@@ -97,31 +91,11 @@ class GenerationStore:
         with closing(self._connect()) as connection:
             rows = connection.execute(
                 """
-                SELECT g.*, a.approved_at
-                FROM generations g
-                LEFT JOIN approvals a ON a.generation_id = g.id
-                ORDER BY g.id DESC
+                SELECT *
+                FROM generations
+                ORDER BY id DESC
                 LIMIT ?
                 """,
                 (limit,),
             ).fetchall()
         return [dict(row) for row in rows]
-
-    def approve(self, generation_id: int) -> None:
-        with closing(self._connect()) as connection, connection:
-            connection.execute(
-                """
-                INSERT INTO approvals (generation_id, approved_at)
-                VALUES (?, ?)
-                ON CONFLICT(generation_id) DO UPDATE SET approved_at = excluded.approved_at
-                """,
-                (generation_id, _now()),
-            )
-
-    def is_approved(self, generation_id: int) -> bool:
-        with closing(self._connect()) as connection:
-            row = connection.execute(
-                "SELECT 1 FROM approvals WHERE generation_id = ?",
-                (generation_id,),
-            ).fetchone()
-        return row is not None

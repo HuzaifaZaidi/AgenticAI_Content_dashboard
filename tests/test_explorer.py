@@ -133,8 +133,14 @@ def test_expanding_track_module_chapter_reveals_lessons():
     assert "Advanced Python" in app.button(key="tree_chapter_100").label
 
     app.button(key="tree_chapter_101").click().run()
-    assert app.button(key="tree_lesson_1010").label == "Python Basics Review"
-    assert app.button(key="tree_lesson_1011").label == "Loops and Conditionals"
+    assert (
+        app.button(key="tree_lesson_1010").label
+        == "Python Basics Review · #1010"
+    )
+    assert (
+        app.button(key="tree_lesson_1011").label
+        == "Loops and Conditionals · #1011"
+    )
 
 
 def test_selecting_a_lesson_fills_the_generation_panel():
@@ -204,7 +210,27 @@ def test_selecting_lesson_does_not_render_source_content():
     assert not any(
         "Recap of syntax and types." in item.value for item in app.markdown
     )
-    assert len(app.dataframe) == 0
+
+
+def test_selected_lesson_shows_strapi_id_and_activity_links():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_10").click().run()
+    app.button(key="tree_chapter_101").click().run()
+    app.button(key="tree_lesson_1010").click().run()
+
+    assert any(
+        "Strapi lesson ID: 1010" in item.value for item in app.caption
+    )
+    assert "Python Basics Review · #1010" in app.button(
+        key="tree_lesson_1010"
+    ).label
+
+    table = app.dataframe[0].value
+    assert list(table.columns) == ["Activity", "Link"]
+    assert "Python Basics Quiz" in list(table["Activity"])
+    quiz_row = table[table["Activity"] == "Python Basics Quiz"].iloc[0]
+    assert quiz_row["Link"].startswith("https://")
 
 
 def test_unpublished_notion_message_and_no_generation():

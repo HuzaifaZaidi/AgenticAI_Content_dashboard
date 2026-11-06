@@ -24,7 +24,6 @@ def render_history(store: GenerationStore) -> None:
             "Tokens": f"{row['tokens_in'] or 0} / {row['tokens_out'] or 0}",
             "Source": row["source_kind"] or "",
             "Created (UTC)": row["created_at"],
-            "Approved": "yes" if row["approved_at"] else "no",
         }
         for row in rows
     ]

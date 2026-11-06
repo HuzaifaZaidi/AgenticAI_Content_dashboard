@@ -17,7 +17,7 @@ validation, and exports HTML and TMC-format Excel.
 2. Open one lesson and read its Markdown source.
 3. Generate an HTML lesson grounded in that source.
 4. Generate an MCQ quiz grounded in that source.
-5. Review: preview, edit, validate, approve.
+5. Review: preview, edit, validate.
 6. Export: standalone HTML, quiz `.xlsx` in TMC format.
 7. Keep a local record of every generation: model, prompt version, tokens,
    latency, and the human's edits.
@@ -28,7 +28,7 @@ validation, and exports HTML and TMC-format Excel.
 - Student progress analytics.
 - Authentication, roles, multi-tenancy.
 - Generating whole chapters or modules.
-- Auto-publishing without human approval.
+- Auto-publishing to Strapi from the app.
 
 ## 4. Anti-goals
 
@@ -106,7 +106,7 @@ Repositories            AI provider (DeepSeek)
   └── Metabase (fallback)
         │
         ▼
-SQLite app database (generations, edits, approvals, evaluations)
+SQLite app database (generations, edits, evaluations)
 ```
 
 Rule: the UI never calls a repository or the model directly. Services own all
@@ -220,7 +220,7 @@ Validation, all programmatic:
 - Content is checked for the required lesson sections.
 
 On failure: one retry with the validation error appended to the prompt, then
-surface the failure to the user. Never auto-approve generated content.
+surface the failure to the user. Never export without an explicit user action.
 
 ### 9.3 Prompt design
 
@@ -237,7 +237,6 @@ Not the source database. A local file owned by the app.
 generations(id, lesson_id, kind, model, prompt_version, input_hash,
             output_json, tokens_in, tokens_out, latency_ms, created_at)
 edits(id, generation_id, edited_output, created_at)
-approvals(id, generation_id, approved_by, approved_at)
 evaluations(id, generation_id, rubric_json, score, notes, created_at)
 ```
 
@@ -268,8 +267,10 @@ Layout follows the filter-bar plus workspace format requested on 2026-11-05.
 
 ### 11.1 Lazy source loading
 
-- Selecting a lesson shows only its name and path. No Markdown, source links,
-  or activities are fetched.
+- Selecting a lesson shows its name, Strapi lesson ID, and an activity table
+  with only the activity name and link. No Markdown or source content is
+  fetched.
+- Activity metadata is fetched once per lesson and cached for the session.
 - Original lesson content is never rendered in the app.
 - On Generate: fetch the lesson and activities, resolve the best source
   (reading, Notion, HTML, notebook, Colab, gist, activity), then call the model
@@ -283,7 +284,8 @@ Review and export behavior is unchanged:
 
 - Preview renders sanitized HTML inside a sandboxed iframe.
 - Download buttons produce a standalone `.html` file and the TMC `.xlsx`.
-- Human approval is required before export is enabled.
+- Export is available immediately after generation; there is no formal
+  approval gate. The user reviews at their discretion before downloading.
 
 ## 12. Security and privacy
 
@@ -316,7 +318,7 @@ and pricing then; do not treat this estimate as verified.
 3. Lesson view.
 4. Lesson generator with validation and preview.
 5. Quiz generator, rendered quiz, TMC Excel export.
-6. SQLite persistence, versioning, approval.
+6. SQLite persistence and versioning.
 7. Evaluation harness and hardening.
 
 ## 16. Open questions

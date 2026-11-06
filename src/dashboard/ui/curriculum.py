@@ -140,7 +140,7 @@ def _lesson_row(
     clicked = _indented_button(
         4,
         f"tree_lesson_{lesson.id}",
-        lesson.name,
+        f"{lesson.name} · #{lesson.id}",
         icon=":material/description:",
         primary=is_selected,
     )
@@ -206,6 +206,37 @@ def render_tree(
             )
 
 
+def _load_activities(service: ExplorerService, lesson_id: int):
+    """Activity metadata only: name and link, never lesson content."""
+    cache = st.session_state.setdefault("lesson_activities", {})
+    if lesson_id not in cache:
+        try:
+            cache[lesson_id] = service.list_lesson_activities(lesson_id)
+        except Exception as exc:
+            cache[lesson_id] = []
+            st.caption(f"Could not load activities: {exc}")
+    return cache[lesson_id]
+
+
+def render_activities(activities) -> None:
+    st.markdown("**Activities**")
+    if not activities:
+        st.caption("No activities linked to this lesson.")
+        return
+    rows = [
+        {"Activity": activity.title or activity.kind, "Link": activity.url or ""}
+        for activity in activities
+    ]
+    st.dataframe(
+        rows,
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "Link": st.column_config.LinkColumn("Link", display_text="Open")
+        },
+    )
+
+
 def _save_generation(store, *, lesson, kind, result, source_kind):
     try:
         return store.save_generation(
@@ -249,6 +280,9 @@ def render_generation_panel(
                 chapter=path.chapter,
             )
         )
+        st.caption(f"Strapi lesson ID: {lesson.id}")
+
+    render_activities(_load_activities(service, lesson.id))
 
     st.markdown("**What do you want to generate?**")
     left, right = st.columns(2)

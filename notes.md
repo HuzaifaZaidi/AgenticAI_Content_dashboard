@@ -192,7 +192,9 @@ Numbered so we can reference them later.
 | D-021 | 2026-11-06 | Quiz generator enforces exactly four distinct options, one 0-based correct index, both explanations, and the requested question count; one retry then a visible error | This is the TMC contract the platform imports. A silently short or malformed quiz is worse than a retry and an explicit failure |
 | D-022 | 2026-11-06 | Quiz options are shuffled deterministically after validation, with `correct_index` remapped | The model put the correct answer first in 3 of 3 live questions. The seed is per question, so the same quiz always renders in the same order |
 | D-023 | 2026-11-07 | Export: standalone HTML with the body re-sanitized; TMC `.xlsx` with the 20-column header, `Group` = lesson name, `CorAns` 1-based, and formula-like strings forced to text | Matches the platform import contract. Re-sanitizing defends against stored unsafe HTML; forcing `= + - @` cells to text prevents Excel formula injection |
-| D-024 | 2026-11-07 | App-owned SQLite at `APP_DB_PATH` stores every generation with lesson, kind, prompt version, model, source, tokens, timestamp, and output JSON; approvals are a separate table | Source DBs are read-only. SQLite is stdlib, single-file, transactional, and enough for an internal tool. Connections are opened per operation and closed with `closing()` |
+| D-024 | 2026-11-07 | App-owned SQLite at `APP_DB_PATH` stores every generation with lesson, kind, prompt version, model, source, tokens, timestamp, and output JSON | Source DBs are read-only. SQLite is stdlib, single-file, transactional, and enough for an internal tool. Connections are opened per operation and closed with `closing()` |
+| D-025 | 2026-11-07 | Approval gate removed by user request. Exports are available immediately after generation; the History page has no approval column | The user judged the current app sufficient without a formal approval step. Human review before download remains possible, just not enforced |
+| D-026 | 2026-11-07 | The selected lesson shows its Strapi ID and a table of activities (name + link only). Activity metadata is fetched per selection and cached | Users can locate the lesson in Strapi and see its materials without loading or rendering lesson content |
 
 ---
 
@@ -407,6 +409,5 @@ purpose.
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
 - [x] P7 Quiz generator: live call 375 in / 747 out tokens for 3 questions
 - [x] P8 Export (HTML + TMC Excel, 129 tests total)
-- [ ] P9 Persistence and approval: SQLite persistence and history done;
-      approval/edit gate and read-only MCP pending
+- [ ] P9 Persistence: SQLite history done; approval removed by request; edit and read-only MCP pending
 - [ ] P10 Evaluation harness
