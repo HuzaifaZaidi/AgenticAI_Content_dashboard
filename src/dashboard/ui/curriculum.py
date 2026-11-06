@@ -6,6 +6,8 @@ Only open branches are fetched, through TreeLoader.
 
 from __future__ import annotations
 
+from collections import Counter
+
 import streamlit as st
 import streamlit.components.v1 as components
 
@@ -68,12 +70,32 @@ def _indented_button(
         )
 
 
-def _track_label(track: Track) -> str:
-    parts = [track.name]
-    if track.track_type:
-        parts.append(track.track_type)
-    parts.append(f"#{track.id}")
-    return " · ".join(parts)
+def _course_labels(courses: list[Course]) -> dict[int, str]:
+    counts = Counter(course.name for course in courses)
+    return {
+        course.id: (
+            course.name
+            if counts[course.name] == 1
+            else f"{course.name} · #{course.id}"
+        )
+        for course in courses
+    }
+
+
+def _track_labels(tracks: list[Track]) -> dict[int, str]:
+    counts = Counter(track.name for track in tracks)
+    labels: dict[int, str] = {}
+    for track in tracks:
+        base = track.name or f"Track #{track.id}"
+        if counts[track.name] == 1:
+            labels[track.id] = base
+            continue
+        parts = [base]
+        if track.track_type:
+            parts.append(track.track_type)
+        parts.append(f"#{track.id}")
+        labels[track.id] = " · ".join(parts)
+    return labels
 
 
 def render_quiz(doc) -> None:
@@ -174,10 +196,14 @@ def render_tree(
 
     expanded = st.session_state.get(EXPANDED_KEY, set())
     tracks = loader.tracks(course.id)
+    track_labels = _track_labels(tracks)
 
     for track in tracks:
         if not _toggle_row(
-            1, f"track:{track.id}", f"tree_track_{track.id}", _track_label(track)
+            1,
+            f"track:{track.id}",
+            f"tree_track_{track.id}",
+            track_labels[track.id],
         ):
             continue
 
@@ -475,10 +501,11 @@ def render_curriculum(
         st.info("No courses available.")
         return
 
+    course_labels = _course_labels(courses)
     course = st.selectbox(
         "Course / Curriculum",
         courses,
-        format_func=lambda item: item.name,
+        format_func=lambda item: course_labels[item.id],
         key=COURSE_KEY,
     )
     if st.session_state.get(ACTIVE_COURSE_KEY) != course.id:

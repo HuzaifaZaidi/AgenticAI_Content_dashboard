@@ -226,10 +226,141 @@ def test_history_page_starts_empty():
     assert any("No generations yet" in message.value for message in app.info)
 
 
-def test_track_labels_include_type_and_id():
+def test_unique_track_names_stay_friendly():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    assert "foundation · #1" in app.button(key="tree_track_1").label
+    assert app.button(key="tree_track_1").label == "▸ Data Science"
+    assert app.button(key="tree_track_3").label == "▸ Machine Learning"
+
+
+def test_duplicate_track_names_show_type_and_id():
+    def app_fn():
+        from dashboard.models import (
+            Chapter,
+            Cohort,
+            Course,
+            CurriculumCounts,
+            LessonSummary,
+            Module,
+            Track,
+        )
+        from dashboard.services.explorer import ExplorerService
+        from dashboard.ui.curriculum import render_curriculum
+
+        class Repo:
+            def list_courses(self):
+                return [Course(id=1, name="Course")]
+
+            def list_cohorts(self, course_id):
+                return [Cohort(id="c1", name="Cohort", course_id=course_id)]
+
+            def get_course(self, course_id):
+                return Course(id=course_id, name="Course")
+
+            def counts(self):
+                return CurriculumCounts(1, 1, 2, 1, 1, 1)
+
+            def list_tracks(self, course_id):
+                return [
+                    Track(
+                        id=60,
+                        course_id=course_id,
+                        name="AI Engineering",
+                        track_type="specialisation",
+                    ),
+                    Track(
+                        id=62,
+                        course_id=course_id,
+                        name="AI Engineering",
+                        track_type="specialisation",
+                    ),
+                ]
+
+            def list_modules(self, track_id):
+                return [Module(id=1, track_id=track_id, name="Module")]
+
+            def list_chapters(self, module_id):
+                return [Chapter(id=1, module_id=module_id, name="Chapter")]
+
+            def list_lessons(self, chapter_id):
+                return [
+                    LessonSummary(id=1, chapter_id=chapter_id, name="Lesson")
+                ]
+
+            def list_lesson_activities(self, lesson_id):
+                return []
+
+            def list_journeys_for_track(self, track_id):
+                return []
+
+        render_curriculum(ExplorerService(Repo()), provider=None)
+
+    app = AppTest.from_function(app_fn, default_timeout=15).run()
+    assert app.button(key="tree_track_60").label.endswith(
+        "AI Engineering · specialisation · #60"
+    )
+    assert app.button(key="tree_track_62").label.endswith(
+        "AI Engineering · specialisation · #62"
+    )
+
+
+def test_duplicate_course_names_show_id():
+    def app_fn():
+        from dashboard.models import (
+            Chapter,
+            Cohort,
+            Course,
+            CurriculumCounts,
+            LessonSummary,
+            Module,
+            Track,
+        )
+        from dashboard.services.explorer import ExplorerService
+        from dashboard.ui.curriculum import render_curriculum
+
+        class Repo:
+            def list_courses(self):
+                return [
+                    Course(id=1, name="Same"),
+                    Course(id=2, name="Same"),
+                ]
+
+            def list_cohorts(self, course_id):
+                return [Cohort(id="c1", name="Cohort", course_id=course_id)]
+
+            def get_course(self, course_id):
+                return Course(id=course_id, name="Same")
+
+            def counts(self):
+                return CurriculumCounts(1, 2, 1, 1, 1, 1)
+
+            def list_tracks(self, course_id):
+                return [Track(id=1, course_id=course_id, name="Track")]
+
+            def list_modules(self, track_id):
+                return [Module(id=1, track_id=track_id, name="Module")]
+
+            def list_chapters(self, module_id):
+                return [Chapter(id=1, module_id=module_id, name="Chapter")]
+
+            def list_lessons(self, chapter_id):
+                return [
+                    LessonSummary(id=1, chapter_id=chapter_id, name="Lesson")
+                ]
+
+            def list_lesson_activities(self, lesson_id):
+                return []
+
+            def list_journeys_for_track(self, track_id):
+                return []
+
+        render_curriculum(ExplorerService(Repo()), provider=None)
+
+    app = AppTest.from_function(app_fn, default_timeout=15).run()
+    assert list(app.selectbox(key="filter_course").options) == [
+        "Same · #1",
+        "Same · #2",
+    ]
 
 
 def test_selecting_lesson_does_not_render_source_content():
