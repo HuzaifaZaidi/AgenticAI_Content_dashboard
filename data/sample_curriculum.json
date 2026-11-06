@@ -1,0 +1,155 @@
+{
+  "_note": "SYNTHETIC fixture for development and tests. Not real AlmaBetter curriculum.",
+  "courses": [
+    {"id": 1, "name": "MS in Computer Science"},
+    {"id": 2, "name": "Web Development Program"},
+    {"id": 3, "name": "Empty Program"}
+  ],
+  "cohorts": [
+    {
+      "id": "C-2025-01",
+      "name": "MS-CS Jan 2025",
+      "course_id": 1,
+      "course_type": "data-science",
+      "start_date": "2025-01-06"
+    },
+    {
+      "id": "C-2025-02",
+      "name": "MS-CS Feb 2025",
+      "course_id": 1,
+      "course_type": "data-science",
+      "start_date": "2025-02-03"
+    },
+    {
+      "id": "C-2025-03",
+      "name": "Web Dev Jan 2025",
+      "course_id": 2,
+      "course_type": "web3",
+      "start_date": "2025-01-06"
+    },
+    {
+      "id": "C-2024-12",
+      "name": "Legacy Cohort",
+      "course_id": null,
+      "course_type": "",
+      "start_date": "2024-12-01"
+    },
+    {
+      "id": "C-2024-11",
+      "name": "Empty Batch",
+      "course_id": 3,
+      "course_type": "",
+      "start_date": "2024-11-01"
+    }
+  ],
+  "tracks": [
+    {"id": 1, "course_id": 1, "name": "Data Science"},
+    {"id": 2, "course_id": 2, "name": "Web Development"},
+    {"id": 3, "course_id": 1, "name": "Machine Learning"},
+    {"id": 4, "course_id": 1, "name": "Empty Track"}
+  ],
+  "modules": [
+    {"id": 10, "track_id": 1, "name": "Python Foundations", "position": 1},
+    {"id": 11, "track_id": 1, "name": "Statistics", "position": 2},
+    {"id": 12, "track_id": 3, "name": "ML Foundations", "position": 1},
+    {"id": 20, "track_id": 2, "name": "Web Basics", "position": 1},
+    {"id": 21, "track_id": 2, "name": "Empty Module", "position": 2}
+  ],
+  "chapters": [
+    {"id": 100, "module_id": 10, "name": "Advanced Python", "position": 2},
+    {"id": 101, "module_id": 10, "name": "Python Basics", "position": 1},
+    {"id": 110, "module_id": 11, "name": "Descriptive Statistics", "position": 1},
+    {"id": 120, "module_id": 12, "name": "ML Basics", "position": 1},
+    {"id": 200, "module_id": 20, "name": "HTML and CSS", "position": 1},
+    {"id": 201, "module_id": 20, "name": "Empty Chapter", "position": 2}
+  ],
+  "lessons": [
+    {
+      "id": 1000,
+      "chapter_id": 100,
+      "name": "Intro to Python",
+      "slug": "intro-to-python",
+      "position": 1,
+      "content": "### What is Python?\n\nPython is a programming language. **Example:** print('hello')."
+    },
+    {
+      "id": 1001,
+      "chapter_id": 100,
+      "name": "Variables",
+      "slug": "variables",
+      "position": 2,
+      "content": "### Variables\n\nA variable stores a value. `x = 1`."
+    },
+    {
+      "id": 1010,
+      "chapter_id": 101,
+      "name": "Python Basics Review",
+      "slug": "python-basics-review",
+      "position": 1,
+      "content": "### Review\n\nRecap of syntax and types."
+    },
+    {
+      "id": 1011,
+      "chapter_id": 101,
+      "name": "Loops and Conditionals",
+      "slug": "loops-and-conditionals",
+      "position": 2,
+      "content": "### Loops\n\nA `for` loop repeats work over a sequence."
+    },
+    {
+      "id": 1100,
+      "chapter_id": 110,
+      "name": "Mean and Median",
+      "slug": "mean-and-median",
+      "position": 1,
+      "content": "### Mean and Median\n\nMeasures of central tendency."
+    },
+    {
+      "id": 1200,
+      "chapter_id": 120,
+      "name": "What is Machine Learning?",
+      "slug": "what-is-machine-learning",
+      "position": 1,
+      "content": "### Machine Learning\n\nMachine learning learns patterns from data."
+    },
+    {
+      "id": 1201,
+      "chapter_id": 120,
+      "name": "Video: ML Pipeline",
+      "slug": "video-ml-pipeline",
+      "position": 2,
+      "content": "",
+      "materials": ["video"]
+    },
+    {
+      "id": 1202,
+      "chapter_id": 120,
+      "name": "Empty Lesson",
+      "slug": "empty-lesson",
+      "position": 3,
+      "content": ""
+    },
+    {
+      "id": 2000,
+      "chapter_id": 200,
+      "name": "HTML Structure",
+      "slug": "html-structure",
+      "position": 1,
+      "content": "### HTML\n\nElements and attributes."
+    },
+    {
+      "id": 2001,
+      "chapter_id": 200,
+      "name": "CSS Selectors",
+      "slug": "css-selectors",
+      "position": 2,
+      "content": "### CSS\n\nSelectors target elements."
+    }
+  ],
+  "journeys": [
+    {"id": 9001, "name": "Data Science Pro", "lesson_ids": [1000, 1010]},
+    {"id": 9002, "name": "Web Basics Journey", "lesson_ids": [2000]},
+    {"id": 9003, "name": "Empty Journey", "lesson_ids": []},
+    {"id": 9004, "name": "Hidden Lesson Journey", "lesson_ids": [1202]}
+  ]
+}

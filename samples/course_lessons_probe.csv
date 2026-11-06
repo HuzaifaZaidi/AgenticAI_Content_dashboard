@@ -1,0 +1,106 @@
+﻿id,name,slug,len,preview,html_url
+1,Introduction to Python & Google Colaboratory,introduction-to-python-and-google-colaboratory,"6,392","### What is Python?
+
+**Understanding Python and its use cases in the real world with the help of a fictional story:**
+
+""The Codebreakers"" is a thrilling drama about a group of college students who are tasked with cracking a top-secret code. Led by their brilliant professor, played by Professor X, the team must race against time to decipher the code and uncover a sinister plot.
+
+As they delve deeper into the mystery, the students realize that the key to breaking the code lies in mastering a powerful programming language: Python. With its simple syntax and versatility, Python proves to be the perfect tool for the job.
+
+The students spend countless hours pouring over textbooks, watching tutorials, and writing lines of code. As they become more proficient in Python, they begin to uncover clues and make breakthroughs in their quest to crack the code. After several weeks of hard work, they finally crack the code.
+
+The students are ecstatic, and their professor is impressed with their work. H",colab_19Kqc-DOmB2yjg_FxI0hMe0SnIcVy7glx.html
+8,Challenge: Python Basics - I,competency-test-python-basics-i,"1,934","### Topics covered in this challenge -
+
+**Python Module -**
+
+1. Integers, Floats & Booleans
+
+2. Introduction to Strings
+
+3. Introduction to Lists
+
+4. Tuples, Sets & Dictionaries
+
+5. Statements, Indentation & Conditionals
+
+### What is competency challenge?
+
+Competency challenge is a set of generic MCQ questions which is mandatory to enter into AlmaX. 
+
+
+### Why is it important to complete these challenges?
+
+Completing all these challenges is mandatory for Pro Program certification which is required for AlmaX Placement Drive.
+
+
+### How can I prepare for the competency challenges?
+
+Please follow your cohort's lecture and recordings course. It has all the topics required for your preparation. You can also follow the courses present in the self-paced category on My Dashboard.
+
+### How to make the best use of the competency challenges?
+
+Competency challenges are meant to solidify your theoretical learning. In ""Lecture Recordings and Materials"", the links to these tests are placed at adequate",
+15,Challenge: Python Basics - II,competency-test-python-basics-ii,"1,879","### Topics covered in this challenge -
+
+**Python Module -**
+
+1. Loops and Iterations
+
+2. List Comprehension
+
+3. Functions & Methods
+
+4. Production Grade Programming
+
+### What is competency challenge?
+
+Competency challenge is a set of generic MCQ questions which is mandatory to enter into AlmaX. 
+
+
+### Why is it important to complete these challenges?
+
+Completing all these challenges is mandatory for Pro Program certification which is required for AlmaX Placement Drive.
+
+
+### How can I prepare for the competency challenges?
+
+Please follow your cohort's lecture and recordings course. It has all the topics required for your preparation. You can also follow the courses present in the self-paced category on My Dashboard.
+
+### How to make the best use of the competency challenges?
+
+Competency challenges are meant to solidify your theoretical learning. In ""Lecture Recordings and Materials"", the links to these tests are placed at adequate places. When you have gone through a few topics, you wi",
+24,Challenge: Data Analysis,competency-test-data-analysis,"1,907","### Topics covered in this challenge -
+
+**Python Module -**
+
+1. Introduction to Numpy
+
+2. Introduction to Pandas
+
+3. Pandas Operations
+
+4. Data Wrangling
+
+5. Introduction to Data Visualization
+
+### What is competency challenge?
+
+Competency challenge is a set of generic MCQ questions which is mandatory to enter into AlmaX. 
+
+
+### Why is it important to complete these challenges?
+
+Completing all these challenges is mandatory for Pro Program certification which is required for AlmaX Placement Drive.
+
+
+### How can I prepare for the competency challenges?
+
+Please follow your cohort's lecture and recordings course. It has all the topics required for your preparation. You can also follow the courses present in the self-paced category on My Dashboard.
+
+### How to make the best use of the competency challenges?
+
+Competency challenges are meant to solidify your theoretical learning. In ""Lecture Recordings and Materials"", the links to these tests are placed at adequate places. When you have gone ",
+25,Formulas & Functions in Excel,excel-i,218,"```
+<iframe src=""https://docs.google.com/spreadsheets/d/1_tEV7ywdlRSMSjLZp762uMOhfJF2XaEU/edit?usp=sharing&ouid=116877447356159467571&rtpof=true&sd=true"", title=""ds-lab"" width='100%' style='height: 80vh;'></iframe>
+```",

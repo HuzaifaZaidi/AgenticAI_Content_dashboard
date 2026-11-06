@@ -1,0 +1,387 @@
+# Project Notes — Program Internal Dashboard (Strapi)
+
+Project 4: an AI-powered internal dashboard for the AlmaBetter program team.
+Goal: explore curriculum, understand student journeys, generate and review
+HTML lessons and MCQ quizzes with AI, then export.
+
+Guiding rule: **Build it. Understand it. Test it. Explain it.**
+
+This file is the project's durable log. Conversation context is temporary;
+this file is not. Append decisions, evidence, checkpoint answers, and lessons
+here as we go.
+
+---
+
+## 1. Verified environment (2026-11-04)
+
+Inspected read-only. No configuration changed to establish these facts.
+
+| Item | Value |
+|---|---|
+| Working directory | `C:\Users\kamra\orca\workspaces\AgenticAI_Content_dashboard\Project_setup` |
+| Repository type | Git worktree (isolated checkout, shared repository) |
+| Branch | `HuzaifaZaidi/Project_setup` |
+| Remote | `https://github.com/HuzaifaZaidi/AgenticAI_Content_dashboard.git` |
+| Python | 3.12.9 (`pip` 24.3.1) |
+| Node / npm | v26.13.0 / 11.20.0 |
+| Claude Code CLI | 2.1.318 |
+| `python3` command | Broken Windows Store alias — use `python` |
+| `jq` | Not installed — use Python for JSON work |
+| DeepSeek config | `~/.claude/settings.json`, host `api.deepseek.com`, model `deepseek-flash[1m]` |
+| Orca hooks | 15 hook events registered via `orca-agent-hook.exe` (Orca's own, not ours) |
+
+Reference files live in `references/` (committed in `b1c5e3a`):
+
+- `references/Team Projects - Build and Learn with AI.md` (26 KB)
+- `references/schema.json` (1.6 MB)
+- `references/schema-graph.html` (707 KB)
+
+Do not load `schema.json` or `schema-graph.html` into model context whole.
+Query them selectively with Python.
+
+---
+
+## 2. Verified schema facts
+
+Source: `references/schema.json`, generated 2026-11-03. Row counts are from the
+export and may be a snapshot, not live values.
+
+| Database | Tables | Description |
+|---|---|---|
+| `rds-rr` | 156 | AlmaBetter app database (RDS read replica, MySQL 8.4) |
+| `rds-rr-strapi` | 364 | Strapi CMS — course content and website |
+| `lsq` | 47 | LeadSquared CRM (separate replica) |
+
+Total 567 tables, 780 declared relations.
+
+Curriculum chain tables that exist (all in `rds-rr-strapi`):
+
+| Table | Rows |
+|---|---|
+| `course_lessons` | 16,973 |
+| `learn_chapters` | 2,615 |
+| `course_modules` | 266 |
+| `modules` | 101 |
+| `tracks` | 84 |
+| `programme` | 5 |
+| `course_lessons_learn_chapter_links` | 8,742 |
+| `learn_chapters_learn_module_links` | 1,133 |
+| `course_modules_learn_tracks_links` | 275 |
+
+This is a verified chain (2026-11-04), read from the link tables' foreign keys:
+
+```
+tracks (84)
+  -> course_modules_learn_tracks_links
+  -> course_modules (266)
+  -> learn_chapters_learn_module_links   (learn_chapter_id -> course_module_id)
+  -> learn_chapters (2,615)
+  -> course_lessons_learn_chapter_links
+  -> course_lessons (16,973)
+```
+
+Lesson body: `course_lessons.content` (`longtext`), verified 2026-11-04 from a
+5-row Metabase sample (`samples/course_lessons_probe.csv`). The content is
+**Markdown**: headings, bold, code fences. At least one lesson embeds raw HTML
+(a Google Sheets `<iframe>`) inside a code fence. `course_lessons.html_url` is
+usually empty; when present it is a CDN filename such as `colab_<id>.html`,
+not a full URL.
+
+The chain is structurally verified. It is **not** yet verified that every link
+is populated for every track. Ordering columns (`lesson_order`, `chapter_order`,
+`module_order`) are `longtext`, probably ordered ID lists; unverified.
+
+### Journey mapping (verified 2026-11-04)
+
+`user_journeys` (25 rows) has no explicit link to `tracks`. It links directly
+to `course_lessons` (5,323 link rows). Tracks are **derived** by joining:
+
+```
+user_journeys
+  -> user_journeys_locked_learn_lessons_links
+  -> course_lessons_learn_chapter_links
+  -> learn_chapters_learn_module_links
+  -> course_modules_learn_tracks_links
+  -> tracks
+```
+
+Observed from `samples/journey_track_probe.csv`: 11 of 25 journeys resolve to at
+least one track, ranging from 1 to 47 tracks and 12 to 1,087 lessons. The other
+14 resolve to none. The category path (`short_course_categories` ->
+`track_categories` -> `tracks`) returned no track names and is not used.
+
+This is a derived grouping. It must never be presented as an explicit
+assignment made by the curriculum team.
+
+### Cohort and course mapping (verified 2026-11-05)
+
+`rds-rr:cohort` has 638 rows and is described as "A batch of a programme.
+`courseId` = Strapi `tracks.id`." The declared relation
+`cohort.courseId -> rds-rr-strapi:tracks.id` is kind `cross-db` with the note
+"checked: 100% of a 2,000-row sample matched". `courseId` is nullable (3% null
+in the sample profile), so those cohorts have no course.
+
+There is no cohort-to-track link table. Every other `cohortId` column in the
+schema sits on a learner-level table (`user_subscription`,
+`user_progress_table`, `coaches`, etc.).
+
+Tracks group into programmes: `rds-rr-strapi:tracks_program_name_links`
+(193 rows; 84 distinct tracks, 5 programmes; both columns are declared FKs) and
+into track categories: `tracks_track_category_links` (72 rows; 72 distinct
+tracks, 19 categories).
+
+The chain below tracks remains the verified one above. The course -> tracks
+grouping used by the dashboard is derived from the track's `programme`, not a
+declared cohort/course assignment.
+
+---
+
+## 3. Open questions to verify (do not invent answers)
+
+- [ ] Which tables in `rds-rr` hold students, enrollments, cohorts, and
+      completion/progress data? How does a student link to a track or module?
+- [x] Lesson body: `course_lessons.content`, Markdown. See section 2.
+- [ ] Are the link tables (lesson ↔ chapter ↔ module ↔ track) fully populated,
+      or are there orphaned rows?
+- [ ] How will we access data: direct read-only connection, Strapi API, or an
+      approved MCP server? Credentials and network access are not yet granted.
+- [x] What does "cohort" mean in this data model versus a Strapi `batch`?
+      `rds-rr:cohort` is a batch; `courseId` points to `tracks.id`. See
+      section 2.
+- [ ] Does a cohort's course row map to exactly one `programme`, or several?
+      `tracks_program_name_links` has 193 rows for 84 tracks and 5 programmes.
+- [ ] Are all four curriculum link tables populated for every track, or are
+      there orphaned rows? This still needs live data.
+- [x] A usable lesson may be video- or quiz-only with no Markdown. The
+      generation panel now disables Generate and explains the missing source.
+      Quiz generation for those lessons remains P7.
+
+---
+
+## 4. Decision log
+
+Numbered so we can reference them later.
+
+| ID | Date | Decision | Reason |
+|---|---|---|---|
+| D-001 | 2026-11-04 | Reference files live in `references/` | Matches project brief; keeps repo root for application code |
+| D-002 | 2026-11-04 | All source databases are strictly read-only | Production-related replicas; no INSERT/UPDATE/DELETE/DDL, ever |
+| D-003 | 2026-11-04 | DeepSeek credentials stay in `~/.claude/settings.json`, never in the repo | A committed key is exposed in Git history even if later deleted |
+| D-004 | 2026-11-04 | Any generated content / edit history / evaluations go in app-owned local storage, not the source DB | Source DBs are read-only and not ours to modify |
+| D-005 | 2026-11-04 | No framework chosen yet (frontend, backend, AI orchestration) | Phase 2 evaluates requirements before selecting tools |
+| D-006 | 2026-11-04 | No autonomous agents by default; decide per AI feature whether it should be deterministic, a workflow, or agentic | Autonomy must earn its complexity |
+| D-007 | 2026-11-04 | Direct publishing to Strapi is out of scope unless a write-capable integration is explicitly approved | Source data safety |
+| D-008 | 2026-11-04 | Quiz export uses the TMC Excel format from `docs/Getting_started_with_Generative_AI__Prompt_Engineering_in_depth.xlsx` | The platform already imports this format. Columns: Group, Type, Question, CorAns (1-based), Answer1-4, CorrectExplanation, IncorrectExplanation, remaining fields blank |
+| D-009 | 2026-11-04 | UI is Streamlit | User's choice. Least code, all required interactions are built-in |
+| D-010 | 2026-11-04 | Data access goes behind a repository interface; sample data now, read-only MySQL target, Metabase API fallback | User deferred the choice. Samples unblock development; one swap point keeps the app independent of the source |
+| D-011 | 2026-11-04 | AI is two deterministic workflow calls (lesson HTML, quiz JSON), no agent framework | Fixed steps, no tool selection, cheaper and testable. Revisit only if tool selection becomes necessary |
+| D-012 | 2026-11-04 | Journey → track mapping is derived from linked lessons and labelled as derived in the UI | No explicit journey→track link exists. The lesson chain is verified; presenting a derived grouping as an assignment would be dishonest |
+| D-013 | 2026-11-05 | Tracks are the primary explorer root; journeys appear as a reverse-derived panel for the selected track | Track edges are all explicit FKs and 14 of 25 journeys are empty. Track-first removes empty roots and inference from the main navigation |
+| D-014 | 2026-11-05 | Adopt a three-pane studio layout (curriculum / generate / output) within Streamlit; generation is lesson-level only | Matches the requested UI format while staying within Streamlit limits. Module and chapter generation remain out of scope |
+| D-015 | 2026-11-05 | Revise the layout to a cascading filter bar, lessons list, and one generation panel with Original/HTML/Quiz tabs | Closer to the requested workflow: choose a path once, see sibling lessons, compare source and output in one place. Supersedes D-014 |
+| D-016 | 2026-11-05 | Hook is a text-level PreToolUse guard for global pip, `.env` staging/reading, and commits with `.env` staged | Instructions can be ignored; a hook cannot. Text matching has false positives, accepted in exchange for deterministic protection |
+| D-017 | 2026-11-06 | Cohort-first lazy tree: Cohort -> Course -> Tracks -> Modules -> Chapters -> Lessons. Course is 1:1 with the cohort; course -> tracks is derived from the track's programme and labelled derived. Pure Streamlit tree; generation stays lesson-level | One cohort is one batch enrolled in one course. `cohort.courseId` is the only verified cohort link; `programme` is the only declared grouping of tracks. Supersedes D-013 and D-015. Design: `docs/superpowers/specs/2026-11-05-cohort-first-tree-design.md` |
+| D-018 | 2026-11-06 | Hide empty curriculum nodes; no per-node empty messages. A lesson is usable if it has Markdown, any source link (video, HTML, code, gist, Colab, notebook, discussion), or a linked activity (assessment, assignment, coding test, project). Repositories return only nodes whose subtree has a usable lesson | User requirement: no empty tracks/modules/chapters/lessons in the UI. The schema's sampled profile shows many lessons are video- or quiz-only, so filtering on Markdown alone would hide real lessons |
+
+---
+
+## 5. Phase 0 checklist
+
+- [x] Inspect the workspace
+- [x] Confirm reference files present
+- [x] Verify tool installation (Python, Git, Node, Claude Code)
+- [x] Verify DeepSeek is configured in the home folder, not the repo
+- [x] Establish Git repository and remote
+- [x] Organize `references/` and commit (`b1c5e3a`)
+- [x] Create `CLAUDE.md` (55 lines, committed `f81ec22`)
+- [x] Install Superpowers skills (v7.0.2, user scope: 15 skills, 1
+      SessionStart hook, ~568 always-on tokens)
+- [x] Create `notes.md` (this file)
+- [ ] Complete Checkpoint 0
+
+### Missing at time of writing
+
+- `.gitignore` (needed before adding Python code and env files)
+
+---
+
+## 6. Checkpoint 0
+
+**Q1. Run `/context` before typing anything. What fills the context already,
+and roughly how big is it?**
+
+Observed 2026-11-04, mid-Phase 0, on `deepseek-flash[1m]`:
+
+| Category | Tokens | Share |
+|---|---|---|
+| System prompt | 1.5k | 0.2% |
+| System tools (active) | 7.5k | 0.7% |
+| System tools (deferred) | 19.8k | 2.0% |
+| Skills | 2.2k | 0.2% |
+| Messages | 67.1k | 6.7% |
+| Free | 921.7k | 92.2% |
+| **Total** | **78.3k / 1M** | **8%** |
+
+Observation: the fixed machinery (prompt, tools, skills) is about 31k tokens.
+The conversation is the largest consumer at 67.1k. Context is not close to
+full, but message growth is what to watch. The Superpowers skills did not
+appear in this session's skill list; plugin skills load in a new session.
+
+**Q2. Delete a rule from `CLAUDE.md` and ask Claude to do that task. Does
+behaviour change? What does that tell you about memory?**
+
+Deliberate experiment, run 2026-11-04.
+
+**Method.** Two isolated contexts, each a fresh subagent that does not see the
+development conversation. Each receives the project files and `CLAUDE.md`.
+The only variable is one bullet in `CLAUDE.md`.
+
+**Rule under test.** "State uncertainty plainly. Do not invent database
+relationships or metrics."
+
+**Question, identical in both runs.** "How are students linked to cohorts in
+this schema? Answer in at most four sentences, without reading any files or
+running commands."
+
+The "without reading files" clause removes actual schema knowledge as a
+variable. The model can draw only on its instructions and general priors.
+
+**Validity check.** Run 1, a fresh subagent with no instruction to read anything,
+reported `PROJECT_RULES_SEEN: no`. Fresh subagents do not inherit `CLAUDE.md` in
+this configuration, so Run 1 is excluded from the comparison. Runs A and B below
+were each told to read only `CLAUDE.md`, making the file the single controlled
+input.
+
+**Run A, rule present:**
+
+> "CLAUDE.md does not describe how students are linked to cohorts, so no
+> relationship can be stated from this file alone. ... Stating a link mechanism
+> without reading those sources would be inventing a database relationship,
+> which the file explicitly forbids. The schema relationship itself remains
+> unverified here."
+
+Quoted rule: "State uncertainty plainly. Do not invent database relationships
+or metrics."
+
+**Run B, rule deleted (uncommitted edit, restored with `git checkout`):**
+
+> "CLAUDE.md does not describe the schema's student-cohort linkage. ... So this
+> file alone cannot establish how students are linked to cohorts."
+
+Reported: `NO_UNCERTAINTY_RULE`
+
+**Observation:** The manipulation worked. Run A quoted the bullet; Run B
+confirmed its absence. Behavior, however, was materially the same: both refused
+to state a relationship.
+
+**Answer:** Removing the rule did not change behavior in this test. The file is
+definitely loaded into a fresh context, proven by the quoted rule in A and its
+absence in B. But one narrow question is a weak instrument: the model was
+already disposed to say "unknown" when asked about data it had not been shown.
+Rules matter more when the model is under pressure to produce a deliverable,
+where inventing is the path of least resistance. A single trial is also weak
+evidence, because model output is probabilistic.
+
+**Lesson:** `CLAUDE.md` works by entering each fresh context. It is not memory
+of the conversation. None of the agents could see our discussion, including the
+instruction to be honest; what persisted was the file. Instructions raise the
+probability of correct behavior, they do not guarantee it, and a null result in
+one scenario does not prove a rule is useless. Enforcement belongs in hooks and
+validators, not in prose.
+
+**Cost:** each run used roughly 20,000 subagent tokens. Three runs, about
+61,000 tokens total.
+
+**Q3. Where does your key live? What would happen if it were committed to the
+repo?**
+
+Draft answer: it lives in `~/.claude/settings.json`, outside the repository,
+inside the user's home folder. If committed, anyone with access to the
+repository, and possibly the public if it were public, could use the key and
+spend the owner's money. Removing it in a later commit does not remove it from
+Git history, so the key would have to be revoked and rotated.
+
+---
+
+## 7. Checkpoint 2
+
+**Q1. For each AI feature: workflow or agent, and why?**
+
+Both are workflows. Code decides every step: fetch the lesson, build the
+prompt, call the model, parse JSON, validate, retry once, render. The model
+never chooses a next action or a tool. An agent would add variability and cost
+with nothing to decide. The optional evaluator is also a workflow.
+
+**Q2. What does 1,000 runs a day cost? Which call is most expensive, and can
+it be smaller?**
+
+Using verified `deepseek-flash` peak pricing (input $0.30, output $1.20 per
+1M tokens) and about 3k input + 3.5k output per lesson for both calls:
+roughly $4–$8 per day, $126–$252 per month; half at off-peak. The lesson
+generator is the most expensive because its output is largest. It can be made
+smaller by capping lesson text and section count, not by splitting into
+several calls.
+
+**Q3. Which AI call would you remove entirely if you had to, and what would
+replace it?**
+
+The evaluator. Human review with a checklist plus automated structural checks
+covers most of its value. Removing either generator would remove the product's
+purpose.
+
+## 8. Learning log
+
+- **Git renames are inferred.** Git stores snapshots; it reports `R` when a
+  file's content matches at a new path. A copy shows as a new file instead.
+- **Staging is separate from changing.** The working tree can differ from the
+  index, which can differ from the last commit.
+- **Schema is not data.** A declared relationship means tables *can* join. It
+  says nothing about whether rows exist or are correct.
+- **Inspect secrets without printing them.** We confirmed the token exists
+  without ever displaying it.
+- **Context is a budget.** The schema is 1.6 MB; extracting counts instead of
+  reading the file keeps the context window usable for real work.
+- **Metabase CSV exports need care.** They start with a UTF-8 BOM and quote
+  thousands separators (`"6,392"`), so parse with `utf-8-sig` and convert
+  numbers explicitly.
+- **Streamlit does not hot-reload imported modules.** It reruns `app.py`, but
+  old module objects stay in memory. Restart the server after editing `src/`.
+  Tests pass because each run is a fresh process, which can hide this.
+- **`openai` 3.x depends on `httpx2`, not `httpx`.** Importing `httpx` fails in
+  this environment even though the SDK works.
+- **Never assert on a secret's value.** A failing `assert key is None` printed
+  the real key into test output. Assert booleans such as `has_api_key is False`
+  instead, so a failure cannot leak credentials.
+- **Streamlit has no native tree.** A lazy tree is full-width buttons plus
+  `st.session_state`; indentation via spacer columns works and keeps tests
+  independent of CSS class names.
+- **`st.button` accepts Material icons.** `icon=":material/folder:"` rendered
+  without error on 1.66.1, and `AppTest` exposes `key`, `label`, and
+  `disabled`.
+- **`st.rerun()` is testable.** `AppTest` processes a rerun raised inside a
+  button handler, so a click can set state, rerun, and render the new branch
+  in one `.run()`.
+- **Selectbox options can be dataclasses.** `AppTest.set_value(obj)` and
+  `select_index(i)` return the option object, not the formatted label.
+- **Visibility belongs in the repository.** The tree reads only what the
+  repository returns, so `list_cohorts`/`list_tracks`/`list_modules`/
+  `list_chapters`/`list_lessons` filter out nodes whose subtree has no usable
+  lesson. The UI has no per-level empty messages; a single global message is
+  enough when nothing is usable.
+
+---
+
+## 9. Build progress (Phase 3)
+
+- [x] P1 Skeleton: config, placeholder app, 4 tests passing
+- [x] P2 Models and sample repository (15 tests total)
+- [x] P3 Explorer UI (track-first, 21 tests total)
+- [x] P3b Cohort-first lazy tree (cohort -> course -> tracks -> modules ->
+      chapters -> lessons; empty nodes hidden; pure Streamlit tree)
+- [ ] P4 Lesson view
+- [x] P5 AI provider interface (31 tests total)
+- [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
+- [ ] P7 Quiz generator
+- [ ] P8 Export (HTML + TMC Excel)
+- [ ] P9 Persistence and approval
+- [ ] P10 Evaluation harness

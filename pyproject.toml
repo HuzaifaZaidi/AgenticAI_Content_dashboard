@@ -1,0 +1,27 @@
+[project]
+name = "program-dashboard"
+version = "0.1.0"
+description = "Internal dashboard for exploring AlmaBetter curriculum and generating lessons and quizzes"
+requires-python = ">=3.12"
+dependencies = [
+    "streamlit>=1.40",
+    "pydantic>=2.9",
+    "openpyxl>=3.1",
+    "bleach>=6.1",
+    "python-dotenv>=1.0",
+    "openai>=1.50",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
