@@ -348,6 +348,17 @@ purpose.
 - **Never assert on a secret's value.** A failing `assert key is None` printed
   the real key into test output. Assert booleans such as `has_api_key is False`
   instead, so a failure cannot leak credentials.
+- **Streamlit has no native tree.** A lazy tree is full-width buttons plus
+  `st.session_state`; indentation via spacer columns works and keeps tests
+  independent of CSS class names.
+- **`st.button` accepts Material icons.** `icon=":material/folder:"` rendered
+  without error on 1.66.1, and `AppTest` exposes `key`, `label`, and
+  `disabled`.
+- **`st.rerun()` is testable.** `AppTest` processes a rerun raised inside a
+  button handler, so a click can set state, rerun, and render the new branch
+  in one `.run()`.
+- **Selectbox options can be dataclasses.** `AppTest.set_value(obj)` and
+  `select_index(i)` return the option object, not the formatted label.
 
 ---
 
@@ -356,7 +367,8 @@ purpose.
 - [x] P1 Skeleton: config, placeholder app, 4 tests passing
 - [x] P2 Models and sample repository (15 tests total)
 - [x] P3 Explorer UI (track-first, 21 tests total)
-- [ ] P3b Cohort-first lazy tree (design approved 2026-11-06)
+- [x] P3b Cohort-first lazy tree (cohort -> course -> tracks -> modules ->
+      chapters -> lessons; pure Streamlit tree)
 - [ ] P4 Lesson view
 - [x] P5 AI provider interface (31 tests total)
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025

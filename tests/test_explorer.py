@@ -173,3 +173,48 @@ def test_history_page_is_an_honest_placeholder():
 
     assert not app.exception
     assert any("P9" in message.value for message in app.info)
+
+
+def test_cohort_without_a_course_shows_info():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.selectbox(key="filter_cohort").select_index(3).run()
+
+    assert any("This cohort has no course." in item.value for item in app.info)
+
+
+def test_course_without_tracks_shows_caption():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.selectbox(key="filter_cohort").select_index(4).run()
+
+    assert any("No tracks in this course." in item.value for item in app.caption)
+
+
+def test_track_without_modules_shows_caption():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.button(key="tree_track_4").click().run()
+
+    assert any("No modules in this track." in item.value for item in app.caption)
+
+
+def test_module_without_chapters_shows_caption():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.selectbox(key="filter_cohort").select_index(2).run()
+    app.button(key="tree_track_2").click().run()
+    app.button(key="tree_module_21").click().run()
+
+    assert any("No chapters in this module." in item.value for item in app.caption)
+
+
+def test_chapter_without_lessons_shows_caption():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.selectbox(key="filter_cohort").select_index(2).run()
+    app.button(key="tree_track_2").click().run()
+    app.button(key="tree_module_20").click().run()
+    app.button(key="tree_chapter_201").click().run()
+
+    assert any("No lessons in this chapter." in item.value for item in app.caption)

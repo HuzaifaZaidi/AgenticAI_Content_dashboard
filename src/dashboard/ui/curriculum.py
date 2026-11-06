@@ -110,6 +110,7 @@ def render_tree(
     service: ExplorerService, loader: TreeLoader, cohort: Cohort
 ) -> None:
     if cohort.course_id is None:
+        st.info("This cohort has no course.")
         return
 
     course = service.get_course(cohort.course_id)
@@ -118,6 +119,9 @@ def render_tree(
 
     expanded = st.session_state.get(EXPANDED_KEY, set())
     tracks = loader.tracks(course.id)
+    if not tracks:
+        st.caption("No tracks in this course.")
+        return
 
     for track in tracks:
         if not _toggle_row(
@@ -126,6 +130,8 @@ def render_tree(
             continue
 
         modules = loader.modules(track.id, expanded)
+        if not modules:
+            st.caption("No modules in this track.")
         for module in modules:
             if not _toggle_row(
                 2, f"module:{module.id}", f"tree_module_{module.id}", module.name
@@ -133,6 +139,8 @@ def render_tree(
                 continue
 
             chapters = loader.chapters(module.id, expanded)
+            if not chapters:
+                st.caption("No chapters in this module.")
             for chapter in chapters:
                 if not _toggle_row(
                     3,
@@ -143,6 +151,8 @@ def render_tree(
                     continue
 
                 lessons = loader.lessons(chapter.id, expanded)
+                if not lessons:
+                    st.caption("No lessons in this chapter.")
                 for lesson in lessons:
                     _lesson_row(
                         cohort, course, track, module, chapter, lesson
