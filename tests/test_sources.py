@@ -246,7 +246,7 @@ def test_failing_source_falls_through_and_text_is_capped():
 
     assert resolved is not None
     assert resolved.kind == "gist"
-    assert len(resolved.text) == 20_000
+    assert len(resolved.text) == 40_000
 
 
 def test_activity_text_is_the_last_resort():
@@ -280,3 +280,12 @@ def test_html_source_uses_the_configured_base():
     assert resolved.kind == "html"
     assert resolved.text == "HTML lesson"
     assert resolved.url == "https://cdn.test/html/colab_1.html"
+
+
+def test_reading_source_is_capped_at_40000_characters():
+    lesson = Lesson(id=1, chapter_id=1, name="Long", content="y" * 50_000)
+
+    resolved = SourceResolver().resolve(lesson)
+
+    assert resolved is not None
+    assert len(resolved.text) == 40_000

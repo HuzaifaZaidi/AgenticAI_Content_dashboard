@@ -5,7 +5,9 @@ from dashboard.models import Lesson
 from dashboard.services.quiz_generator import (
     PROMPT_VERSION,
     QuizGenerationError,
+    _meta_question_reason,
     generate_quiz,
+    load_prompt,
 )
 
 
@@ -85,6 +87,16 @@ def test_source_text_overrides_lesson_content():
     assert "Python is a programming language." not in user
 
 
+def test_long_source_is_capped_at_40000_characters():
+    provider = SequenceProvider([quiz(question(1), question(2))])
+
+    generate_quiz(provider, LESSON, **ARGS, source_text="x" * 50_000)
+
+    user = provider.calls[0][1]
+    assert "x" * 40_000 in user
+    assert "x" * 40_001 not in user
+
+
 def test_three_options_are_rejected_and_retried():
     bad = question(1, options=["A", "B", "C"])
     provider = SequenceProvider([quiz(bad, question(2)), quiz(question(1), question(2))])
@@ -148,6 +160,81 @@ def test_prompt_forbids_true_false_questions():
 
     system = provider.calls[0][0].lower()
     assert "never write true/false" in system
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "According to the lesson, what are business metrics?",
+        "Which question does the lesson say business metrics answer?",
+        "The module’s theme is summarized by which idea?",
+        "Under the Primary Goal, learners should be able to differentiate what?",
+        "Which group is explicitly named as types of business metrics?",
+        "By the end of the module, learners should be equipped to do what?",
+        "What does the session flow list first?",
+        "What did we learn about dashboards?",
+        "What are the learning objectives of this lesson?",
+        "What does the session agenda list first?",
+        "What does the document say about metrics?",
+    ],
+)
+def test_document_questions_are_rejected(text):
+    assert _meta_question_reason(text) is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "What is a business metric?",
+        "What is the primary goal of a KPI?",
+        "A team’s ad spend doubled but sign-ups stayed flat. Which metric best "
+        "shows whether the campaign worked?",
+        "How does a KPI differ from a general metric?",
+        "According to the data, which metric grew fastest?",
+        "What does the module define when imported?",
+        "Which topics does the module cover?",
+        "What is stored in the session cookie?",
+        "Which variable is read from the source file?",
+    ],
+)
+def test_concept_questions_are_allowed(text):
+    assert _meta_question_reason(text) is None
+
+
+def test_meta_question_is_retried_with_the_reason():
+    bad = question(1, question="According to the lesson, what is a metric?")
+    provider = SequenceProvider(
+        [quiz(bad, question(2)), quiz(question(1), question(2))]
+    )
+
+    result = generate_quiz(provider, LESSON, **ARGS)
+
+    assert len(result.doc.questions) == 2
+    assert len(provider.calls) == 2
+    assert "refers to the document" in provider.calls[1][1]
+    assert "According to the lesson" in provider.calls[1][1]
+
+
+def test_two_meta_attempts_raise():
+    bad = quiz(question(1, question="The lesson states what?"), question(2))
+    provider = SequenceProvider([bad, bad])
+
+    with pytest.raises(QuizGenerationError):
+        generate_quiz(provider, LESSON, **ARGS)
+
+
+def test_prompt_is_v3_and_forbids_document_questions():
+    assert PROMPT_VERSION == "quiz_v3"
+    system, _ = load_prompt()
+    lowered = system.lower()
+    assert "session flow" in lowered
+    assert "learning objective" in lowered
+    assert "according to the lesson" in lowered
+    assert "learners should" in lowered
+    assert "stand alone" in lowered
+    assert "scenario" in lowered
+    assert "explanations" in lowered
+    assert "may be identical" in lowered
 
 
 def test_options_are_shuffled_with_the_correct_answer():

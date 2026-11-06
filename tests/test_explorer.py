@@ -118,27 +118,27 @@ def test_course_and_tracks_render_under_the_cohort():
     assert "Data Science" in app.button(key="tree_track_1").label
     assert "Machine Learning" in app.button(key="tree_track_3").label
     assert "tree_track_4" not in [button.key for button in app.button]
-    assert "tree_module_10" not in [button.key for button in app.button]
+    assert "tree_module_1_10" not in [button.key for button in app.button]
 
 
 def test_expanding_track_module_chapter_reveals_lessons():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     app.button(key="tree_track_1").click().run()
-    assert "Python Foundations" in app.button(key="tree_module_10").label
-    assert "Statistics" in app.button(key="tree_module_11").label
+    assert "Python Foundations" in app.button(key="tree_module_1_10").label
+    assert "Statistics" in app.button(key="tree_module_1_11").label
 
-    app.button(key="tree_module_10").click().run()
-    assert "Python Basics" in app.button(key="tree_chapter_101").label
-    assert "Advanced Python" in app.button(key="tree_chapter_100").label
+    app.button(key="tree_module_1_10").click().run()
+    assert "Python Basics" in app.button(key="tree_chapter_1_10_101").label
+    assert "Advanced Python" in app.button(key="tree_chapter_1_10_100").label
 
-    app.button(key="tree_chapter_101").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
     assert (
-        app.button(key="tree_lesson_1010").label
+        app.button(key="tree_lesson_1_10_101_1010").label
         == "Python Basics Review · #1010"
     )
     assert (
-        app.button(key="tree_lesson_1011").label
+        app.button(key="tree_lesson_1_10_101_1011").label
         == "Loops and Conditionals · #1011"
     )
 
@@ -147,9 +147,9 @@ def test_selecting_a_lesson_fills_the_generation_panel():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     app.button(key="tree_track_1").click().run()
-    app.button(key="tree_module_10").click().run()
-    app.button(key="tree_chapter_101").click().run()
-    app.button(key="tree_lesson_1010").click().run()
+    app.button(key="tree_module_1_10").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
+    app.button(key="tree_lesson_1_10_101_1010").click().run()
 
     assert any("Python Basics Review" in item.value for item in app.markdown)
     assert any(
@@ -174,14 +174,14 @@ def test_switching_cohorts_clears_expansion_and_selection():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     app.button(key="tree_track_1").click().run()
-    app.button(key="tree_module_10").click().run()
-    app.button(key="tree_chapter_101").click().run()
-    app.button(key="tree_lesson_1010").click().run()
+    app.button(key="tree_module_1_10").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
+    app.button(key="tree_lesson_1_10_101_1010").click().run()
 
     app.selectbox(key="filter_cohort").select_index(2).run()
 
     assert any("Web Development Program" in item.value for item in app.markdown)
-    assert "tree_module_10" not in [button.key for button in app.button]
+    assert "tree_module_1_10" not in [button.key for button in app.button]
     assert any("Select a lesson from the tree." in item.value for item in app.info)
 
 
@@ -203,9 +203,9 @@ def test_track_labels_include_type_and_id():
 def test_selecting_lesson_does_not_render_source_content():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
     app.button(key="tree_track_1").click().run()
-    app.button(key="tree_module_10").click().run()
-    app.button(key="tree_chapter_101").click().run()
-    app.button(key="tree_lesson_1010").click().run()
+    app.button(key="tree_module_1_10").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
+    app.button(key="tree_lesson_1_10_101_1010").click().run()
 
     assert not any(
         "Recap of syntax and types." in item.value for item in app.markdown
@@ -215,15 +215,15 @@ def test_selecting_lesson_does_not_render_source_content():
 def test_selected_lesson_shows_strapi_id_and_activity_links():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
     app.button(key="tree_track_1").click().run()
-    app.button(key="tree_module_10").click().run()
-    app.button(key="tree_chapter_101").click().run()
-    app.button(key="tree_lesson_1010").click().run()
+    app.button(key="tree_module_1_10").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
+    app.button(key="tree_lesson_1_10_101_1010").click().run()
 
     assert any(
         "Strapi lesson ID: 1010" in item.value for item in app.caption
     )
     assert "Python Basics Review · #1010" in app.button(
-        key="tree_lesson_1010"
+        key="tree_lesson_1_10_101_1010"
     ).label
 
     table = app.dataframe[0].value
@@ -310,9 +310,9 @@ def test_unpublished_notion_message_and_no_generation():
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
     app.button(key="tree_track_1").click().run()
-    app.button(key="tree_module_1").click().run()
-    app.button(key="tree_chapter_1").click().run()
-    app.button(key="tree_lesson_1").click().run()
+    app.button(key="tree_module_1_1").click().run()
+    app.button(key="tree_chapter_1_1_1").click().run()
+    app.button(key="tree_lesson_1_1_1_1").click().run()
     app.button(key="generate_button").click().run()
 
     errors = [item.value for item in app.error]
@@ -335,6 +335,78 @@ def test_empty_cohorts_are_not_in_the_selector():
     ]
 
 
+def test_shared_nodes_across_expanded_tracks_get_unique_keys():
+    def app_fn():
+        from dashboard.models import (
+            Chapter,
+            Cohort,
+            Course,
+            CurriculumCounts,
+            LessonSummary,
+            Module,
+            Track,
+        )
+        from dashboard.services.explorer import ExplorerService
+        from dashboard.ui.curriculum import render_curriculum
+
+        class Repo:
+            def list_cohorts(self):
+                return [Cohort(id="c1", name="Cohort", course_id=1)]
+
+            def get_course(self, course_id):
+                return Course(id=1, name="Course")
+
+            def counts(self):
+                return CurriculumCounts(1, 1, 2, 1, 1, 1)
+
+            def list_tracks(self, course_id):
+                return [
+                    Track(id=1, course_id=course_id, name="Same Track"),
+                    Track(id=2, course_id=course_id, name="Same Track"),
+                ]
+
+            def list_modules(self, track_id):
+                # The same module row is linked to both tracks.
+                return [Module(id=226, track_id=track_id, name="Shared Module")]
+
+            def list_chapters(self, module_id):
+                return [Chapter(id=10, module_id=module_id, name="Shared Chapter")]
+
+            def list_lessons(self, chapter_id):
+                return [
+                    LessonSummary(id=100, chapter_id=chapter_id, name="Shared Lesson")
+                ]
+
+            def list_lesson_activities(self, lesson_id):
+                return []
+
+            def list_journeys_for_track(self, track_id):
+                return []
+
+        render_curriculum(ExplorerService(Repo()), provider=None)
+
+    app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_track_2").click().run()
+    assert not app.exception, [str(item.value) for item in app.exception]
+
+    module_keys = [b.key for b in app.button if b.key.startswith("tree_module_")]
+    assert len(module_keys) == 2
+    assert len(set(module_keys)) == 2
+
+    app.button(key=module_keys[0]).click().run()
+    assert not app.exception, [str(item.value) for item in app.exception]
+    chapter_keys = [b.key for b in app.button if b.key.startswith("tree_chapter_")]
+    assert len(chapter_keys) == 2
+    assert len(set(chapter_keys)) == 2
+
+    app.button(key=chapter_keys[0]).click().run()
+    assert not app.exception, [str(item.value) for item in app.exception]
+    lesson_keys = [b.key for b in app.button if b.key.startswith("tree_lesson_")]
+    assert len(lesson_keys) == 2
+    assert len(set(lesson_keys)) == 2
+
+
 def test_empty_nodes_are_not_rendered():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
@@ -342,22 +414,22 @@ def test_empty_nodes_are_not_rendered():
 
     app.selectbox(key="filter_cohort").select_index(2).run()
     app.button(key="tree_track_2").click().run()
-    assert "tree_module_21" not in [button.key for button in app.button]
+    assert "tree_module_2_21" not in [button.key for button in app.button]
 
-    app.button(key="tree_module_20").click().run()
-    assert "tree_chapter_201" not in [button.key for button in app.button]
+    app.button(key="tree_module_2_20").click().run()
+    assert "tree_chapter_2_20_201" not in [button.key for button in app.button]
 
 
 def test_empty_lesson_is_not_rendered():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     app.button(key="tree_track_3").click().run()
-    app.button(key="tree_module_12").click().run()
-    app.button(key="tree_chapter_120").click().run()
+    app.button(key="tree_module_3_12").click().run()
+    app.button(key="tree_chapter_3_12_120").click().run()
 
-    assert "tree_lesson_1200" in [button.key for button in app.button]
-    assert "tree_lesson_1201" in [button.key for button in app.button]
-    assert "tree_lesson_1202" not in [button.key for button in app.button]
+    assert "tree_lesson_3_12_120_1200" in [button.key for button in app.button]
+    assert "tree_lesson_3_12_120_1201" in [button.key for button in app.button]
+    assert "tree_lesson_3_12_120_1202" not in [button.key for button in app.button]
 
 
 def test_material_only_lesson_reports_no_source_without_calling_model():
@@ -424,9 +496,9 @@ def test_material_only_lesson_reports_no_source_without_calling_model():
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
     app.button(key="tree_track_1").click().run()
-    app.button(key="tree_module_1").click().run()
-    app.button(key="tree_chapter_1").click().run()
-    app.button(key="tree_lesson_1").click().run()
+    app.button(key="tree_module_1_1").click().run()
+    app.button(key="tree_chapter_1_1_1").click().run()
+    app.button(key="tree_lesson_1_1_1_1").click().run()
     app.button(key="generate_button").click().run()
 
     assert any("no usable source" in item.value for item in app.error)
@@ -529,9 +601,9 @@ def test_successful_generation_is_saved_and_enables_download():
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
     app.button(key="tree_track_1").click().run()
-    app.button(key="tree_module_1").click().run()
-    app.button(key="tree_chapter_1").click().run()
-    app.button(key="tree_lesson_1").click().run()
+    app.button(key="tree_module_1_1").click().run()
+    app.button(key="tree_chapter_1_1_1").click().run()
+    app.button(key="tree_lesson_1_1_1_1").click().run()
     app.checkbox(key="option_quiz").set_value(False).run()
     app.button(key="generate_button").click().run()
 

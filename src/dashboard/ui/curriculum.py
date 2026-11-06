@@ -85,7 +85,11 @@ def render_quiz(doc) -> None:
                 f"{question.options[question.correct_index]}"
             )
             st.caption(f"If correct: {question.correct_explanation}")
-            st.caption(f"If incorrect: {question.incorrect_explanation}")
+            if (
+                question.incorrect_explanation.strip()
+                != question.correct_explanation.strip()
+            ):
+                st.caption(f"If incorrect: {question.incorrect_explanation}")
             st.caption(f"Difficulty: {question.difficulty}")
 
 
@@ -139,7 +143,7 @@ def _lesson_row(
     is_selected = selected is not None and selected.lesson.id == lesson.id
     clicked = _indented_button(
         4,
-        f"tree_lesson_{lesson.id}",
+        f"tree_lesson_{track.id}_{module.id}_{chapter.id}_{lesson.id}",
         f"{lesson.name} · #{lesson.id}",
         icon=":material/description:",
         primary=is_selected,
@@ -178,7 +182,10 @@ def render_tree(
         modules = loader.modules(track.id, expanded)
         for module in modules:
             if not _toggle_row(
-                2, f"module:{module.id}", f"tree_module_{module.id}", module.name
+                2,
+                f"module:{module.id}",
+                f"tree_module_{track.id}_{module.id}",
+                module.name,
             ):
                 continue
 
@@ -187,7 +194,7 @@ def render_tree(
                 if not _toggle_row(
                     3,
                     f"chapter:{chapter.id}",
-                    f"tree_chapter_{chapter.id}",
+                    f"tree_chapter_{track.id}_{module.id}_{chapter.id}",
                     chapter.name,
                 ):
                     continue

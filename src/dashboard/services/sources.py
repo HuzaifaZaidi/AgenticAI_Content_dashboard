@@ -26,7 +26,7 @@ USER_AGENT = (
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
 )
 MAX_BYTES = 8_000_000
-MAX_SOURCE_CHARS = 20_000
+MAX_SOURCE_CHARS = 40_000
 COLAB_BADGE = re.compile(
     r'<a href="https://colab\.research\.google\.com/.*?</a>', re.S
 )

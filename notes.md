@@ -113,6 +113,16 @@ least one track, ranging from 1 to 47 tracks and 12 to 1,087 lessons. The other
 This is a derived grouping. It must never be presented as an explicit
 assignment made by the curriculum team.
 
+**Display label (verified 2026-11-07).** `user_journeys` has no `name`
+column. Its columns are `id`, `goal_type`, `plan_type`, `created_at`,
+`updated_at`, `published_at`, `created_by_id`, `updated_by_id`. The live
+query selected `j.name` and failed on every track with
+`Unknown column 'j.name' in 'field list'`; unit tests missed it because
+the fake client returned a synthetic name. Journeys are now labelled
+`{goal_type} · {plan_type} (#{id})`. The id is required because several
+journey rows share one goal/plan pair (track 18 resolves to five
+journeys, three of them `dataScience · pro_live`).
+
 ### Cohort and course mapping (verified 2026-11-05)
 
 `rds-rr:cohort` has 638 rows and is described as "A batch of a programme.
@@ -198,6 +208,8 @@ Numbered so we can reference them later.
 | D-027 | 2026-11-07 | Source priority: linked source (Notion/HTML/notebook/Colab/gist) → lesson Markdown → assignment/project activity | User prefers the linked material as authoritative. Markdown is the fallback when links fail, are unpublished, or yield no text |
 | D-028 | 2026-11-07 | The Source column is removed from History, and the source kind is no longer shown on generated tabs. `source_kind` is still stored in SQLite for audit | User asked to remove the column. Keeping the stored value preserves the audit trail without adding UI noise |
 | D-029 | 2026-11-07 | Project MCP server `app-db-readonly`: one tool, single-SELECT guard, SQLite opened with `mode=ro`, 100-row cap, stdio transport | Gives Claude Code safe inspection of the app database. Two independent layers prevent writes. Requires user approval in a new session |
+| D-030 | 2026-11-07 | A journey is labelled `{goal_type} · {plan_type} (#{id})`, not by a name column | `user_journeys` has no `name` column; the live query failed on every track. The id disambiguates rows that share a goal/plan pair. Never present the label as a curriculum name |
+| D-031 | 2026-11-07 | Quiz prompts test the subject, not the document. Document-referential questions are rejected and retried. Explanations avoid lesson references where possible and may be identical. Resolved lesson sources and quiz input are capped at 40,000 characters; HTML lesson generation still truncates at 20,000 | Live quizzes asked what the lesson or agenda said instead of testing concepts. Prompt-only can drift, so questions are validated; explanations stay prompt-guided because a hard ban can block lessons where a reference is unavoidable |
 
 ---
 
@@ -410,10 +422,32 @@ purpose.
 - [x] P3 Explorer UI (track-first, 21 tests total)
 - [x] P3b Cohort-first lazy tree (cohort -> course -> tracks -> modules ->
       chapters -> lessons; empty nodes hidden; pure Streamlit tree)
-- [ ] P4 Lesson view
+- [x] P4 Lesson view — dropped by user request (2026-11-07): lesson content
+      is never rendered; activity links are shown in a table instead (D-026)
 - [x] P5 AI provider interface (31 tests total)
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
 - [x] P7 Quiz generator: live call 375 in / 747 out tokens for 3 questions
 - [x] P8 Export (HTML + TMC Excel, 129 tests total)
 - [ ] P9 Persistence: SQLite history done; approval removed by request; edit and read-only MCP pending
 - [ ] P10 Evaluation harness
+
+### Live data check (2026-11-07)
+
+Verified against live Metabase (`metabase.almagrow.com`, database 79):
+648 cohorts, 10 courses, 39 tracks, 48 modules, 278 chapters, 1,200
+reachable lessons. Streamlit `AppTest` drove the real app end to end with
+zero exceptions: cohort selection, track/module/chapter expansion,
+journeys, lesson selection, activities table, generation, and History.
+
+- Source resolution works live: Colab lessons (~2s) and Notion pages
+  (~0.5s) return text. A lesson with no source shows the "no usable
+  source" error, as designed.
+- One live generation on lesson 3845 (Colab source): lesson 13,658 in /
+  5,976 out tokens; quiz 13,761 in / 4,472 out tokens, 8/8 valid
+  questions. Both rows saved to `data/app.sqlite3` and shown in History.
+- `HTML_CDN_BASE_URL` is unset. No live lesson has `html_url` as its only
+  source (checked across 12,016 rows), so nothing is currently blocked.
+- Fixed: the journey query selected a nonexistent `j.name` column and
+  raised on every track. See D-030.
+- Not built and not needed by request: rendered lesson content, approval,
+  edit, evaluation. Source and generated tabs are compared directly.

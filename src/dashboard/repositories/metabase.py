@@ -637,7 +637,7 @@ class MetabaseCurriculumRepository:
             return list(self._journey_cache[track_id])
         rows = self._client.query(
             STRAPI,
-            "SELECT DISTINCT j.id, j.name FROM user_journeys j "
+            "SELECT DISTINCT j.id, j.goal_type, j.plan_type FROM user_journeys j "
             "JOIN user_journeys_locked_learn_lessons_links jl "
             "ON jl.user_journey_id = j.id "
             f"JOIN ({USABLE}) u ON u.lesson_id = jl.course_lesson_id "
@@ -647,13 +647,27 @@ class MetabaseCurriculumRepository:
             "ON cm.learn_chapter_id = lc.learn_chapter_id "
             "JOIN course_modules_learn_tracks_links mt "
             "ON mt.course_module_id = cm.course_module_id "
-            f"WHERE mt.track_id = {int(track_id)} ORDER BY j.name",
+            f"WHERE mt.track_id = {int(track_id)} "
+            "ORDER BY j.goal_type, j.plan_type, j.id",
         )
         journeys = [
-            Journey(id=int(row[0]), name=row[1] or "") for row in rows
+            Journey(
+                id=int(row[0]),
+                name=_journey_label(row[1], row[2], int(row[0])),
+            )
+            for row in rows
         ]
         self._journey_cache[track_id] = journeys
         return list(journeys)
+
+
+def _journey_label(
+    goal_type: str | None, plan_type: str | None, journey_id: int
+) -> str:
+    """Journeys have no name column; label them by their access rule."""
+    parts = [part for part in (goal_type, plan_type) if part]
+    label = " · ".join(parts) if parts else "Journey"
+    return f"{label} (#{journey_id})"
 
 
 def _is_http(value: str | None) -> bool:

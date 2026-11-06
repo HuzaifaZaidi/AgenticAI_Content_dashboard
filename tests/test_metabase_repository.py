@@ -95,7 +95,7 @@ def make_repo():
         "FROM assessment_details": [
             [json.dumps([{"q": index} for index in range(30)])]
         ],
-        "FROM user_journeys": [[9001, "Data Science Pro"]],
+        "FROM user_journeys": [[9001, "dataScience", "pro_live"]],
         "FROM course_lessons c JOIN": [
             [1000, "Lesson One", "l1"],
             [1001, "Lesson Two", "l2"],
@@ -217,5 +217,19 @@ def test_journeys_are_derived_from_visible_lessons():
     repo, _ = make_repo()
 
     assert [journey.name for journey in repo.list_journeys_for_track(1)] == [
-        "Data Science Pro"
+        "dataScience · pro_live (#9001)"
     ]
+
+
+def test_journey_query_uses_columns_that_exist_in_user_journeys():
+    repo, client = make_repo()
+    repo.list_journeys_for_track(1)
+
+    sql = next(
+        statement
+        for _, statement in client.queries
+        if "FROM user_journeys" in statement
+    )
+    assert "j.name" not in sql
+    assert "j.goal_type" in sql
+    assert "j.plan_type" in sql
