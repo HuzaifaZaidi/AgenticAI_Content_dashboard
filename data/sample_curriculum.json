@@ -113,6 +113,14 @@
       "content": "### Machine Learning\n\nMachine learning learns patterns from data."
     },
     {
+      "id": 1202,
+      "chapter_id": 120,
+      "name": "Empty Lesson",
+      "slug": "empty-lesson",
+      "position": 2,
+      "content": ""
+    },
+    {
       "id": 2000,
       "chapter_id": 200,
       "name": "HTML Structure",

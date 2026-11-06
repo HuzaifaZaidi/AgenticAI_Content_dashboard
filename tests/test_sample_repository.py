@@ -16,7 +16,6 @@ def repo():
 def test_tracks_are_scoped_to_their_course(repo):
     assert [track.name for track in repo.list_tracks(1)] == [
         "Data Science",
-        "Empty Track",
         "Machine Learning",
     ]
     assert [track.name for track in repo.list_tracks(2)] == ["Web Development"]
@@ -138,8 +137,6 @@ def test_cohorts_are_sorted_by_start_date_then_name(repo):
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
         "Web Dev Jan 2025",
-        "Legacy Cohort",
-        "Empty Batch",
     ]
 
 
@@ -154,11 +151,48 @@ def test_unknown_course_raises(repo):
         repo.list_tracks(999)
 
 
-def test_cohort_without_a_course_is_allowed(repo):
-    legacy = next(
-        cohort for cohort in repo.list_cohorts() if cohort.name == "Legacy Cohort"
-    )
-    assert legacy.course_id is None
+def test_empty_cohorts_are_hidden(repo):
+    names = [cohort.name for cohort in repo.list_cohorts()]
+    assert "Legacy Cohort" not in names
+    assert "Empty Batch" not in names
+
+
+def test_empty_track_module_chapter_and_lesson_are_hidden(repo):
+    assert "Empty Track" not in [track.name for track in repo.list_tracks(1)]
+    assert [module.name for module in repo.list_modules(2)] == ["Web Basics"]
+    assert [chapter.name for chapter in repo.list_chapters(20)] == ["HTML and CSS"]
+    assert [lesson.name for lesson in repo.list_lessons(120)] == [
+        "What is Machine Learning?"
+    ]
+
+
+def test_lesson_with_only_materials_is_visible():
+    data = {
+        "courses": [{"id": 1, "name": "Course"}],
+        "cohorts": [{"id": "c1", "name": "Cohort", "course_id": 1}],
+        "tracks": [{"id": 1, "course_id": 1, "name": "Track"}],
+        "modules": [{"id": 1, "track_id": 1, "name": "Module"}],
+        "chapters": [{"id": 1, "module_id": 1, "name": "Chapter"}],
+        "lessons": [
+            {
+                "id": 1,
+                "chapter_id": 1,
+                "name": "Video Lesson",
+                "content": "",
+                "materials": ["video"],
+            },
+            {
+                "id": 2,
+                "chapter_id": 1,
+                "name": "Empty Lesson",
+                "content": "",
+                "materials": [],
+            },
+        ],
+        "journeys": [],
+    }
+    repo = SampleCurriculumRepository(data)
+    assert [lesson.name for lesson in repo.list_lessons(1)] == ["Video Lesson"]
 
 
 def test_track_with_missing_course_is_rejected():

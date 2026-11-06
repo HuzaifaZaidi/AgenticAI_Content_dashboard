@@ -55,6 +55,10 @@ class LessonSummary:
     name: str
     slug: str = ""
     position: int = 0
+    materials: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "materials", tuple(self.materials))
 
 
 @dataclass(frozen=True)
@@ -65,6 +69,10 @@ class Lesson:
     content: str
     slug: str = ""
     position: int = 0
+    materials: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "materials", tuple(self.materials))
 
 
 @dataclass(frozen=True)

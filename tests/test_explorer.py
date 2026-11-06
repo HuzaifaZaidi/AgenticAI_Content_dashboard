@@ -20,8 +20,6 @@ def test_service_lists_cohorts(service):
         "MS-CS Feb 2025",
         "MS-CS Jan 2025",
         "Web Dev Jan 2025",
-        "Legacy Cohort",
-        "Empty Batch",
     ]
 
 
@@ -34,7 +32,6 @@ def test_service_lists_tracks_for_a_course(service):
     course = service.get_course(1)
     assert [track.name for track in service.list_tracks(course.id)] == [
         "Data Science",
-        "Empty Track",
         "Machine Learning",
     ]
 
@@ -85,7 +82,7 @@ def test_counts_come_from_one_repository_call(service):
         counts.modules,
         counts.chapters,
         counts.lessons,
-    ) == (5, 3, 4, 5, 6, 8)
+    ) == (3, 2, 3, 4, 5, 8)
 
 
 def test_app_starts_with_the_latest_cohort():
@@ -95,7 +92,7 @@ def test_app_starts_with_the_latest_cohort():
     assert app.title[0].value == "Program Internal Dashboard"
     assert app.sidebar.radio(key="nav").value == "Curriculum"
     assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
-    assert any("5 cohorts" in caption.value for caption in app.caption)
+    assert any("3 cohorts" in caption.value for caption in app.caption)
     assert any("8 lessons" in caption.value for caption in app.caption)
 
 
@@ -105,7 +102,7 @@ def test_course_and_tracks_render_under_the_cohort():
     assert any("MS in Computer Science" in item.value for item in app.markdown)
     assert "Data Science" in app.button(key="tree_track_1").label
     assert "Machine Learning" in app.button(key="tree_track_3").label
-    assert "Empty Track" in app.button(key="tree_track_4").label
+    assert "tree_track_4" not in [button.key for button in app.button]
     assert "tree_module_10" not in [button.key for button in app.button]
 
 
@@ -175,46 +172,35 @@ def test_history_page_is_an_honest_placeholder():
     assert any("P9" in message.value for message in app.info)
 
 
-def test_cohort_without_a_course_shows_info():
+def test_empty_cohorts_are_not_in_the_selector():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    app.selectbox(key="filter_cohort").select_index(3).run()
+    assert list(app.selectbox(key="filter_cohort").options) == [
+        "MS-CS Feb 2025",
+        "MS-CS Jan 2025",
+        "Web Dev Jan 2025",
+    ]
 
-    assert any("This cohort has no course." in item.value for item in app.info)
 
-
-def test_course_without_tracks_shows_caption():
+def test_empty_nodes_are_not_rendered():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
-    app.selectbox(key="filter_cohort").select_index(4).run()
-
-    assert any("No tracks in this course." in item.value for item in app.caption)
-
-
-def test_track_without_modules_shows_caption():
-    app = AppTest.from_file(str(APP), default_timeout=15).run()
-
-    app.button(key="tree_track_4").click().run()
-
-    assert any("No modules in this track." in item.value for item in app.caption)
-
-
-def test_module_without_chapters_shows_caption():
-    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    assert "tree_track_4" not in [button.key for button in app.button]
 
     app.selectbox(key="filter_cohort").select_index(2).run()
     app.button(key="tree_track_2").click().run()
-    app.button(key="tree_module_21").click().run()
+    assert "tree_module_21" not in [button.key for button in app.button]
 
-    assert any("No chapters in this module." in item.value for item in app.caption)
-
-
-def test_chapter_without_lessons_shows_caption():
-    app = AppTest.from_file(str(APP), default_timeout=15).run()
-
-    app.selectbox(key="filter_cohort").select_index(2).run()
-    app.button(key="tree_track_2").click().run()
     app.button(key="tree_module_20").click().run()
-    app.button(key="tree_chapter_201").click().run()
+    assert "tree_chapter_201" not in [button.key for button in app.button]
 
-    assert any("No lessons in this chapter." in item.value for item in app.caption)
+
+def test_empty_lesson_is_not_rendered():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.button(key="tree_track_3").click().run()
+    app.button(key="tree_module_12").click().run()
+    app.button(key="tree_chapter_120").click().run()
+
+    assert "tree_lesson_1200" in [button.key for button in app.button]
+    assert "tree_lesson_1202" not in [button.key for button in app.button]

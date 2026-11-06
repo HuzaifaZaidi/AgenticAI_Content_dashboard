@@ -152,6 +152,9 @@ declared cohort/course assignment.
       `tracks_program_name_links` has 193 rows for 84 tracks and 5 programmes.
 - [ ] Are all four curriculum link tables populated for every track, or are
       there orphaned rows? This still needs live data.
+- [ ] A usable lesson may be video- or quiz-only with no Markdown. The lesson
+      generator still needs a Markdown source, so a future activities change
+      must disable generation or explain the missing source for those lessons.
 
 ---
 
@@ -178,6 +181,7 @@ Numbered so we can reference them later.
 | D-015 | 2026-11-05 | Revise the layout to a cascading filter bar, lessons list, and one generation panel with Original/HTML/Quiz tabs | Closer to the requested workflow: choose a path once, see sibling lessons, compare source and output in one place. Supersedes D-014 |
 | D-016 | 2026-11-05 | Hook is a text-level PreToolUse guard for global pip, `.env` staging/reading, and commits with `.env` staged | Instructions can be ignored; a hook cannot. Text matching has false positives, accepted in exchange for deterministic protection |
 | D-017 | 2026-11-06 | Cohort-first lazy tree: Cohort -> Course -> Tracks -> Modules -> Chapters -> Lessons. Course is 1:1 with the cohort; course -> tracks is derived from the track's programme and labelled derived. Pure Streamlit tree; generation stays lesson-level | One cohort is one batch enrolled in one course. `cohort.courseId` is the only verified cohort link; `programme` is the only declared grouping of tracks. Supersedes D-013 and D-015. Design: `docs/superpowers/specs/2026-11-05-cohort-first-tree-design.md` |
+| D-018 | 2026-11-06 | Hide empty curriculum nodes; no per-node empty messages. A lesson is usable if it has Markdown, any source link (video, HTML, code, gist, Colab, notebook, discussion), or a linked activity (assessment, assignment, coding test, project). Repositories return only nodes whose subtree has a usable lesson | User requirement: no empty tracks/modules/chapters/lessons in the UI. The schema's sampled profile shows many lessons are video- or quiz-only, so filtering on Markdown alone would hide real lessons |
 
 ---
 
@@ -359,6 +363,11 @@ purpose.
   in one `.run()`.
 - **Selectbox options can be dataclasses.** `AppTest.set_value(obj)` and
   `select_index(i)` return the option object, not the formatted label.
+- **Visibility belongs in the repository.** The tree reads only what the
+  repository returns, so `list_cohorts`/`list_tracks`/`list_modules`/
+  `list_chapters`/`list_lessons` filter out nodes whose subtree has no usable
+  lesson. The UI has no per-level empty messages; a single global message is
+  enough when nothing is usable.
 
 ---
 
@@ -368,7 +377,7 @@ purpose.
 - [x] P2 Models and sample repository (15 tests total)
 - [x] P3 Explorer UI (track-first, 21 tests total)
 - [x] P3b Cohort-first lazy tree (cohort -> course -> tracks -> modules ->
-      chapters -> lessons; pure Streamlit tree)
+      chapters -> lessons; empty nodes hidden; pure Streamlit tree)
 - [ ] P4 Lesson view
 - [x] P5 AI provider interface (31 tests total)
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025

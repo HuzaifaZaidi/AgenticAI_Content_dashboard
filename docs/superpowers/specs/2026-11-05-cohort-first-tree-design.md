@@ -1,6 +1,8 @@
 # Design — Cohort-first curriculum tree
 
 Date: 2026-11-05. Status: approved 2026-11-06.
+Amendment 2026-11-06: empty curriculum nodes are hidden, not labelled
+(D-018). The per-node empty messages in §9.2 are superseded.
 
 Supersedes: D-013 (tracks as the primary root) and D-015 (cascade filter bar).
 Related: `2026-11-04-program-dashboard-design.md`.
@@ -174,8 +176,10 @@ and validates both foreign keys, like the existing levels.
 - Changing the cohort clears the expanded set and the selected lesson.
 - A journeys caption appears below the tree for the selected track, labelled
   "derived from lesson links", as today.
-- Empty states: no cohorts; cohort with no course; course with no tracks;
-  track with no modules. Each is an explicit message, not a blank pane.
+- Empty nodes are hidden, not labelled: a cohort, course, track, module, or
+  chapter is rendered only when its subtree contains a usable lesson. A
+  lesson is usable when it has Markdown, a source link, or a linked activity.
+  If nothing is usable, one global message is shown.
 - Icons use Streamlit Material icon syntax in button labels. Indentation uses
   the `st-key-<key>` CSS class available in Streamlit 1.40+; if that proves
   fragile, fall back to spacer columns.
@@ -249,7 +253,8 @@ Add:
   a chapter reveals lessons.
 - Selecting a lesson updates the generation panel and breadcrumb.
 - Switching cohorts clears expansion and selection.
-- A cohort with no course shows the empty state.
+- Empty cohorts, tracks, modules, chapters, and lessons are absent from the
+  UI; a material-only lesson remains visible.
 - Lazy loading: with a counting fake repository, `list_modules` is not called
   for a collapsed track.
 

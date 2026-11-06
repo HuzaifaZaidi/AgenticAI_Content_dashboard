@@ -23,6 +23,14 @@ from dashboard.models import (
 from dashboard.repositories.base import NotFoundError
 
 
+def _lesson_materials(lesson: Lesson) -> tuple[str, ...]:
+    """Kinds of material a lesson carries. Empty means the lesson is empty."""
+    materials = list(lesson.materials)
+    if lesson.content.strip() and "reading" not in materials:
+        materials.insert(0, "reading")
+    return tuple(materials)
+
+
 class SampleCurriculumRepository:
     def __init__(self, data: dict) -> None:
         self._tracks = self._index(data.get("tracks", []), "tracks", Track)
@@ -50,6 +58,41 @@ class SampleCurriculumRepository:
         self._lessons_by_chapter: dict[int, list[Lesson]] = {}
         for lesson in self._lessons.values():
             self._lessons_by_chapter.setdefault(lesson.chapter_id, []).append(lesson)
+
+        self._visible_lessons_by_chapter: dict[int, list[Lesson]] = {}
+        for lesson in self._lessons.values():
+            if _lesson_materials(lesson):
+                self._visible_lessons_by_chapter.setdefault(
+                    lesson.chapter_id, []
+                ).append(lesson)
+
+        self._visible_chapters_by_module: dict[int, list[Chapter]] = {}
+        for chapter in self._chapters.values():
+            if self._visible_lessons_by_chapter.get(chapter.id):
+                self._visible_chapters_by_module.setdefault(
+                    chapter.module_id, []
+                ).append(chapter)
+
+        self._visible_modules_by_track: dict[int, list[Module]] = {}
+        for module in self._modules.values():
+            if self._visible_chapters_by_module.get(module.id):
+                self._visible_modules_by_track.setdefault(
+                    module.track_id, []
+                ).append(module)
+
+        self._visible_tracks_by_course: dict[int, list[Track]] = {}
+        for track in self._tracks.values():
+            if self._visible_modules_by_track.get(track.id):
+                self._visible_tracks_by_course.setdefault(
+                    track.course_id, []
+                ).append(track)
+
+        self._visible_course_ids = set(self._visible_tracks_by_course)
+        self._visible_cohorts = [
+            cohort
+            for cohort in self._cohorts.values()
+            if cohort.course_id in self._visible_course_ids
+        ]
 
     @classmethod
     def from_file(cls, path: str | Path) -> "SampleCurriculumRepository":
@@ -103,12 +146,12 @@ class SampleCurriculumRepository:
         if course_id not in self._courses:
             raise NotFoundError(f"course {course_id} not found")
         return sorted(
-            self._tracks_by_course.get(course_id, []),
+            self._visible_tracks_by_course.get(course_id, []),
             key=lambda track: track.name,
         )
 
     def list_cohorts(self) -> list[Cohort]:
-        by_name = sorted(self._cohorts.values(), key=lambda cohort: cohort.name)
+        by_name = sorted(self._visible_cohorts, key=lambda cohort: cohort.name)
         return sorted(by_name, key=lambda cohort: cohort.start_date, reverse=True)
 
     def get_course(self, course_id: int) -> Course:
@@ -119,23 +162,31 @@ class SampleCurriculumRepository:
 
     def counts(self) -> CurriculumCounts:
         return CurriculumCounts(
-            cohorts=len(self._cohorts),
-            courses=len(self._courses),
-            tracks=len(self._tracks),
-            modules=len(self._modules),
-            chapters=len(self._chapters),
-            lessons=len(self._lessons),
+            cohorts=len(self._visible_cohorts),
+            courses=len(self._visible_course_ids),
+            tracks=sum(
+                len(items) for items in self._visible_tracks_by_course.values()
+            ),
+            modules=sum(
+                len(items) for items in self._visible_modules_by_track.values()
+            ),
+            chapters=sum(
+                len(items) for items in self._visible_chapters_by_module.values()
+            ),
+            lessons=sum(
+                len(items) for items in self._visible_lessons_by_chapter.values()
+            ),
         )
 
     def list_modules(self, track_id: int) -> list[Module]:
         if track_id not in self._tracks:
             raise NotFoundError(f"track {track_id} not found")
-        return self._sorted(self._modules_by_track.get(track_id, []))
+        return self._sorted(self._visible_modules_by_track.get(track_id, []))
 
     def list_chapters(self, module_id: int) -> list[Chapter]:
         if module_id not in self._modules:
             raise NotFoundError(f"module {module_id} not found")
-        return self._sorted(self._chapters_by_module.get(module_id, []))
+        return self._sorted(self._visible_chapters_by_module.get(module_id, []))
 
     def list_lessons(self, chapter_id: int) -> list[LessonSummary]:
         if chapter_id not in self._chapters:
@@ -147,8 +198,11 @@ class SampleCurriculumRepository:
                 name=lesson.name,
                 slug=lesson.slug,
                 position=lesson.position,
+                materials=_lesson_materials(lesson),
             )
-            for lesson in self._sorted(self._lessons_by_chapter.get(chapter_id, []))
+            for lesson in self._sorted(
+                self._visible_lessons_by_chapter.get(chapter_id, [])
+            )
         ]
 
     def get_lesson(self, lesson_id: int) -> Lesson:
@@ -163,9 +217,9 @@ class SampleCurriculumRepository:
 
         track_lesson_ids = {
             lesson.id
-            for module in self._modules_by_track.get(track_id, [])
-            for chapter in self._chapters_by_module.get(module.id, [])
-            for lesson in self._lessons_by_chapter.get(chapter.id, [])
+            for module in self._visible_modules_by_track.get(track_id, [])
+            for chapter in self._visible_chapters_by_module.get(module.id, [])
+            for lesson in self._visible_lessons_by_chapter.get(chapter.id, [])
         }
         if not track_lesson_ids:
             return []
