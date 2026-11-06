@@ -82,7 +82,7 @@ def render_generation_panel(
 
     with st.container(border=True):
         st.markdown(f"**{lesson.name}**")
-        st.caption(service.breadcrumb(track, module, chapter))
+        st.caption(service.breadcrumb(track=track, module=module, chapter=chapter))
 
     st.markdown("**What do you want to generate?**")
     left, right = st.columns(2)

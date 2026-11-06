@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from dashboard.models import (
     Chapter,
+    Cohort,
+    Course,
     CurriculumCounts,
     Journey,
     Lesson,
@@ -21,8 +23,14 @@ class ExplorerService:
     def __init__(self, repository: CurriculumRepository) -> None:
         self._repo = repository
 
-    def list_tracks(self) -> list[Track]:
-        return self._repo.list_tracks()
+    def list_cohorts(self) -> list[Cohort]:
+        return self._repo.list_cohorts()
+
+    def get_course(self, course_id: int) -> Course:
+        return self._repo.get_course(course_id)
+
+    def list_tracks(self, course_id: int | None = None) -> list[Track]:
+        return self._repo.list_tracks(course_id)
 
     def counts(self) -> CurriculumCounts:
         return self._repo.counts()
@@ -44,10 +52,16 @@ class ExplorerService:
         return self._repo.list_journeys_for_track(track_id)
 
     @staticmethod
-    def breadcrumb(track: Track, module: Module | None, chapter: Chapter | None) -> str:
-        parts = [track.name]
-        if module is not None:
-            parts.append(module.name)
-        if chapter is not None:
-            parts.append(chapter.name)
+    def breadcrumb(
+        cohort: Cohort | None = None,
+        course: Course | None = None,
+        track: Track | None = None,
+        module: Module | None = None,
+        chapter: Chapter | None = None,
+    ) -> str:
+        parts = [
+            entity.name
+            for entity in (cohort, course, track, module, chapter)
+            if entity is not None
+        ]
         return " / ".join(parts)

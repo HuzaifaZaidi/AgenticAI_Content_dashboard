@@ -15,35 +15,58 @@ def service():
     return ExplorerService(SampleCurriculumRepository.from_file(SAMPLE))
 
 
-def test_service_lists_tracks(service):
-    assert [track.name for track in service.list_tracks()] == [
+def test_service_lists_cohorts(service):
+    assert [cohort.name for cohort in service.list_cohorts()] == [
+        "MS-CS Feb 2025",
+        "MS-CS Jan 2025",
+        "Web Dev Jan 2025",
+        "Legacy Cohort",
+        "Empty Batch",
+    ]
+
+
+def test_service_resolves_the_cohort_course(service):
+    cohort = service.list_cohorts()[0]
+    assert service.get_course(cohort.course_id).name == "MS in Computer Science"
+
+
+def test_service_lists_tracks_for_a_course(service):
+    course = service.get_course(1)
+    assert [track.name for track in service.list_tracks(course.id)] == [
         "Data Science",
         "Empty Track",
         "Machine Learning",
-        "Web Development",
     ]
 
 
 def test_service_walks_the_hierarchy(service):
-    track = service.list_tracks()[0]
+    cohort = service.list_cohorts()[0]
+    course = service.get_course(cohort.course_id)
+    track = service.list_tracks(course.id)[0]
     module = service.list_modules(track.id)[0]
     chapter = service.list_chapters(module.id)[0]
     lesson = service.list_lessons(chapter.id)[0]
 
+    assert course.name == "MS in Computer Science"
+    assert track.name == "Data Science"
     assert module.name == "Python Foundations"
     assert chapter.name == "Python Basics"
     assert lesson.name == "Python Basics Review"
 
 
 def test_breadcrumb_omits_missing_levels(service):
-    track = service.list_tracks()[0]
+    cohort = service.list_cohorts()[0]
+    course = service.get_course(cohort.course_id)
+    track = service.list_tracks(course.id)[0]
     module = service.list_modules(track.id)[0]
     chapter = service.list_chapters(module.id)[0]
 
-    assert service.breadcrumb(track, None, None) == "Data Science"
-    assert service.breadcrumb(track, module, chapter) == (
-        "Data Science / Python Foundations / Python Basics"
-    )
+    assert service.breadcrumb(
+        cohort=cohort, course=course, track=track
+    ) == "MS-CS Feb 2025 / MS in Computer Science / Data Science"
+    assert service.breadcrumb(
+        track=track, module=module, chapter=chapter
+    ) == "Data Science / Python Foundations / Python Basics"
 
 
 def test_journeys_for_track_returns_derived_matches(service):
