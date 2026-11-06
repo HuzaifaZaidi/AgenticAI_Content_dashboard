@@ -266,6 +266,19 @@ Layout follows the filter-bar plus workspace format requested on 2026-11-05.
 - **No native tree:** the cascade plus lesson list avoids eagerly loading 84
   tracks and 16,973 lessons.
 
+### 11.1 Lazy source loading
+
+- Selecting a lesson shows only its name and path. No Markdown, source links,
+  or activities are fetched.
+- Original lesson content is never rendered in the app.
+- On Generate: fetch the lesson and activities, resolve the best source
+  (reading, Notion, HTML, notebook, Colab, gist, activity), then call the model
+  with the resolved text.
+- Successful resolutions are cached for the session; repeated clicks do not
+  refetch external pages.
+- Failures are reported at generation time: no source, unpublished Notion page,
+  or a source fetch error.
+
 Review and export behavior is unchanged:
 
 - Preview renders sanitized HTML inside a sandboxed iframe.

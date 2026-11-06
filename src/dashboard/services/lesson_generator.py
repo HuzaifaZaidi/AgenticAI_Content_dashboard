@@ -61,9 +61,11 @@ def generate_lesson(
     track_name: str,
     module_name: str,
     chapter_name: str,
+    source_text: str | None = None,
 ) -> GeneratedLesson:
     system, template = load_prompt()
-    content = lesson.content[:MAX_CONTENT_CHARS]
+    raw_content = source_text if source_text is not None else lesson.content
+    content = raw_content[:MAX_CONTENT_CHARS]
     user = template.safe_substitute(
         track=track_name,
         module=module_name,

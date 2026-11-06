@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 from dashboard.repositories.sample import SampleCurriculumRepository
@@ -8,6 +9,15 @@ from dashboard.services.explorer import ExplorerService
 
 SAMPLE = Path(__file__).parents[1] / "data" / "sample_curriculum.json"
 APP = Path(__file__).parents[1] / "app.py"
+
+
+@pytest.fixture(autouse=True)
+def no_live_provider(monkeypatch):
+    """Keep tests independent of the developer's real .env and caches."""
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    st.cache_resource.clear()
+    yield
+    st.cache_resource.clear()
 
 
 @pytest.fixture
@@ -178,18 +188,17 @@ def test_track_labels_include_type_and_id():
     assert "foundation · #1" in app.button(key="tree_track_1").label
 
 
-def test_activities_table_links_or_mentions():
+def test_selecting_lesson_does_not_render_source_content():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
     app.button(key="tree_track_1").click().run()
     app.button(key="tree_module_10").click().run()
     app.button(key="tree_chapter_101").click().run()
     app.button(key="tree_lesson_1010").click().run()
 
-    table = app.dataframe[0].value
-    assert list(table.columns) == ["Activity", "Details", "Link"]
-    assert table.loc[0, "Link"] != table.loc[0, "Link"]  # NaN: no link
-    assert table.loc[1, "Link"].startswith("https://")
-    assert "questions" in table.loc[1, "Details"]
+    assert not any(
+        "Recap of syntax and types." in item.value for item in app.markdown
+    )
+    assert len(app.dataframe) == 0
 
 
 def test_unpublished_notion_message_and_no_generation():
@@ -208,6 +217,10 @@ def test_unpublished_notion_message_and_no_generation():
         from dashboard.services.explorer import ExplorerService
         from dashboard.services.sources import SourceResolver
         from dashboard.ui.curriculum import render_curriculum
+
+        class Provider:
+            def complete_json(self, **kwargs):
+                raise AssertionError("model should not be called")
 
         class Repo:
             def list_cohorts(self):
@@ -260,7 +273,7 @@ def test_unpublished_notion_message_and_no_generation():
                 return {"recordMap": {"block": {}}}
 
         render_curriculum(
-            ExplorerService(Repo()), None, SourceResolver(fetcher=Fetcher())
+            ExplorerService(Repo()), Provider(), SourceResolver(fetcher=Fetcher())
         )
 
     app = AppTest.from_function(app_fn, default_timeout=15).run()
@@ -268,9 +281,16 @@ def test_unpublished_notion_message_and_no_generation():
     app.button(key="tree_module_1").click().run()
     app.button(key="tree_chapter_1").click().run()
     app.button(key="tree_lesson_1").click().run()
+    app.button(key="generate_button").click().run()
 
-    assert any("not published" in item.value for item in app.caption)
-    assert app.button(key="generate_button").disabled is True
+    errors = [item.value for item in app.error]
+    assert any("not published" in value for value in errors), (
+        errors,
+        [item.value for item in app.info],
+        [item.value for item in app.caption],
+        app.exception,
+    )
+    assert not app.exception
 
 
 def test_empty_cohorts_are_not_in_the_selector():
@@ -308,17 +328,77 @@ def test_empty_lesson_is_not_rendered():
     assert "tree_lesson_1202" not in [button.key for button in app.button]
 
 
-def test_material_only_lesson_disables_generation():
-    app = AppTest.from_file(str(APP), default_timeout=15).run()
+def test_material_only_lesson_reports_no_source_without_calling_model():
+    def app_fn():
+        from dashboard.models import (
+            Chapter,
+            Cohort,
+            Course,
+            CurriculumCounts,
+            Lesson,
+            LessonSummary,
+            Module,
+            Track,
+        )
+        from dashboard.services.explorer import ExplorerService
+        from dashboard.services.sources import SourceResolver
+        from dashboard.ui.curriculum import render_curriculum
 
-    app.button(key="tree_track_3").click().run()
-    app.button(key="tree_module_12").click().run()
-    app.button(key="tree_chapter_120").click().run()
-    app.button(key="tree_lesson_1201").click().run()
+        class Provider:
+            def complete_json(self, **kwargs):
+                raise AssertionError("model should not be called")
 
-    assert app.button(key="generate_button").disabled is True
-    assert any("no usable source" in item.value for item in app.caption)
-    assert any("no usable source" in item.value for item in app.info)
+        class Repo:
+            def list_cohorts(self):
+                return [Cohort(id="c1", name="Cohort", course_id=1)]
+
+            def get_course(self, course_id):
+                return Course(id=1, name="Course")
+
+            def counts(self):
+                return CurriculumCounts(1, 1, 1, 1, 1, 1)
+
+            def list_tracks(self, course_id):
+                return [Track(id=1, course_id=course_id, name="Track")]
+
+            def list_modules(self, track_id):
+                return [Module(id=1, track_id=track_id, name="Module")]
+
+            def list_chapters(self, module_id):
+                return [Chapter(id=1, module_id=module_id, name="Chapter")]
+
+            def list_lessons(self, chapter_id):
+                return [LessonSummary(id=1, chapter_id=chapter_id, name="Lesson")]
+
+            def get_lesson(self, lesson_id):
+                return Lesson(id=1, chapter_id=1, name="Lesson", content="")
+
+            def list_lesson_activities(self, lesson_id):
+                return []
+
+            def list_journeys_for_track(self, track_id):
+                return []
+
+        class Fetcher:
+            def get(self, url):
+                return ""
+
+            def post_json(self, url, payload):
+                return {}
+
+        render_curriculum(
+            ExplorerService(Repo()), Provider(), SourceResolver(fetcher=Fetcher())
+        )
+
+    app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_1").click().run()
+    app.button(key="tree_chapter_1").click().run()
+    app.button(key="tree_lesson_1").click().run()
+    app.button(key="generate_button").click().run()
+
+    assert any("no usable source" in item.value for item in app.error)
+    assert not app.exception
 
 
 def test_hidden_lesson_journey_is_not_shown():

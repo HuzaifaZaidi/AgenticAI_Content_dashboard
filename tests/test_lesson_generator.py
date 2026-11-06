@@ -115,6 +115,21 @@ def test_timeout_is_retried_once():
     assert len(provider.calls) == 2
 
 
+def test_source_text_overrides_lesson_content():
+    provider = SequenceProvider([payload()])
+
+    generate_lesson(
+        provider,
+        LESSON,
+        **ARGS,
+        source_text="Notion extracted body text",
+    )
+
+    user = provider.calls[0][1]
+    assert "Notion extracted body text" in user
+    assert "Python is a programming language." not in user
+
+
 def test_long_lesson_content_is_truncated():
     long_lesson = Lesson(
         id=2,

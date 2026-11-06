@@ -15,7 +15,6 @@ from dashboard.models import (
     Chapter,
     Cohort,
     Course,
-    LessonActivity,
     LessonPath,
     LessonSummary,
     Module,
@@ -68,26 +67,22 @@ def _track_label(track: Track) -> str:
     return " · ".join(parts)
 
 
-def render_activities(activities: list[LessonActivity]) -> None:
-    if not activities:
-        return
-    st.markdown("**Lesson activities**")
-    rows = [
-        {
-            "Activity": activity.title or activity.kind,
-            "Details": activity.detail,
-            "Link": activity.url or None,
-        }
-        for activity in activities
-    ]
-    st.dataframe(
-        rows,
-        hide_index=True,
-        use_container_width=True,
-        column_config={
-            "Link": st.column_config.LinkColumn("Link", display_text="Open")
-        },
-    )
+def _resolve_source(service: ExplorerService, resolver: SourceResolver, lesson_id: int):
+    """Load and resolve a lesson's source only when generation is requested.
+
+    Successful resolutions are cached for the session so repeated clicks do not
+    refetch Notion or HTML pages.
+    """
+    cache = st.session_state.setdefault("resolved_sources", {})
+    if lesson_id in cache:
+        return cache[lesson_id]
+
+    lesson = service.get_lesson(lesson_id)
+    activities = service.list_lesson_activities(lesson_id)
+    resolved = resolver.resolve(lesson, activities)
+    if resolved is not None and resolved.text.strip() and resolved.published:
+        cache[lesson_id] = (lesson, resolved)
+    return lesson, resolved
 
 
 def _toggle_row(depth: int, node: str, key: str, label: str) -> bool:
@@ -202,10 +197,6 @@ def render_generation_panel(
         return
 
     lesson = path.lesson
-    source = service.get_lesson(lesson.id)
-    activities = service.list_lesson_activities(lesson.id)
-    resolved = resolver.resolve(source, activities)
-    has_source = resolved is not None and bool(resolved.text.strip())
     with st.container(border=True):
         st.markdown(f"**{lesson.name}**")
         st.caption(
@@ -217,10 +208,6 @@ def render_generation_panel(
                 chapter=path.chapter,
             )
         )
-
-    if resolved is not None and resolved.kind:
-        st.caption(f"Source: {resolved.kind}")
-    render_activities(activities)
 
     st.markdown("**What do you want to generate?**")
     left, right = st.columns(2)
@@ -240,68 +227,67 @@ def render_generation_panel(
         key="option_difficulty",
     )
     button_col.write("")
-    can_generate = provider is not None and has_source
+    can_generate = provider is not None
     clicked = button_col.button(
         "Generate Content",
         type="primary",
         disabled=not can_generate,
         key="generate_button",
     )
-    if resolved is not None and not resolved.published:
-        st.caption(
-            "This Notion page is not published; generation is unavailable."
-        )
-    elif not has_source:
-        kinds = ", ".join(source.materials) or "no materials"
-        st.caption(
-            f"This lesson has no usable source ({kinds}); "
-            "generation is unavailable."
-        )
-    elif provider is None:
+    if provider is None:
         st.caption("Set DEEPSEEK_API_KEY in .env to enable generation.")
 
     if clicked:
         if not generate_html:
             st.info("Quiz generation arrives in P7.")
         else:
-            with st.spinner("Generating lesson..."):
+            with st.spinner("Loading source..."):
                 try:
-                    result = generate_lesson(
-                        provider,
-                        source,
-                        track_name=path.track.name,
-                        module_name=path.module.name,
-                        chapter_name=path.chapter.name,
-                    )
-                except GenerationError as exc:
-                    st.error(str(exc))
+                    source, resolved = _resolve_source(service, resolver, lesson.id)
+                except Exception as exc:
+                    st.error(f"Could not load the lesson source: {exc}")
                 else:
-                    st.session_state["generated_lesson"] = {
-                        "lesson_id": lesson.id,
-                        "result": result,
-                    }
+                    if resolved is None:
+                        st.error("This lesson has no usable source.")
+                    elif not resolved.published:
+                        st.error(
+                            "This Notion page is not published; "
+                            "generation is unavailable."
+                        )
+                    elif not resolved.text.strip():
+                        st.error("This lesson has no usable source.")
+                    else:
+                        with st.spinner("Generating lesson..."):
+                            try:
+                                result = generate_lesson(
+                                    provider,
+                                    source,
+                                    track_name=path.track.name,
+                                    module_name=path.module.name,
+                                    chapter_name=path.chapter.name,
+                                    source_text=resolved.text,
+                                )
+                            except GenerationError as exc:
+                                st.error(str(exc))
+                            else:
+                                st.session_state["generated_lesson"] = {
+                                    "lesson_id": lesson.id,
+                                    "result": result,
+                                    "source_kind": resolved.kind,
+                                }
 
-    original_tab, html_tab, quiz_tab = st.tabs(
-        ["Lesson (Original)", "Generated HTML", "Generated Quiz"]
-    )
-
-    with original_tab:
-        if has_source:
-            st.markdown(resolved.text)
-            with st.expander("View source text"):
-                st.code(resolved.text, language="markdown")
-            if resolved.url:
-                st.caption(f"Source: {resolved.kind} · {resolved.url}")
-        else:
-            st.info("This lesson has no usable source.")
+    html_tab, quiz_tab = st.tabs(["Generated HTML", "Generated Quiz"])
 
     with html_tab:
         generated = st.session_state.get("generated_lesson")
         if generated and generated["lesson_id"] == lesson.id:
             result = generated["result"]
+            source_kind = generated.get("source_kind")
+            suffix = f" · source {source_kind}" if source_kind else ""
             st.caption(
                 f"{result.model} · {result.prompt_version} · "
                 f"{result.tokens_in or 0} in / {result.tokens_out or 0} out tokens"
+                f"{suffix}"
             )
             components.html(result.doc.full_html, height=600, scrolling=True)
         else:
