@@ -6,7 +6,9 @@ from dashboard.ai.deepseek import DeepSeekProvider
 from dashboard.config import load_settings
 from dashboard.repositories.factory import RepositoryChoice, build_repository
 from dashboard.services.explorer import ExplorerService
+from dashboard.storage.db import GenerationStore
 from dashboard.ui.curriculum import render_curriculum
+from dashboard.ui.history import render_history
 
 DATA_PATH = Path(__file__).parent / "data" / "sample_curriculum.json"
 
@@ -16,6 +18,11 @@ NAV_ITEMS = ["Curriculum", "Generation History", "Settings"]
 @st.cache_resource
 def get_repository() -> RepositoryChoice:
     return build_repository(load_settings(), DATA_PATH)
+
+
+@st.cache_resource
+def get_store() -> GenerationStore:
+    return GenerationStore(load_settings().sqlite_path)
 
 
 @st.cache_resource
@@ -65,8 +72,8 @@ st.caption(
 )
 
 if nav == "Curriculum":
-    render_curriculum(service, get_provider())
+    render_curriculum(service, get_provider(), store=get_store())
 elif nav == "Generation History":
-    st.info("Generation history arrives with the SQLite store in P9.")
+    render_history(get_store())
 else:
     st.info("Model and export settings will be configured here later.")

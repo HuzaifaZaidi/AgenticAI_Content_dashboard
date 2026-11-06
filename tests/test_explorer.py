@@ -12,11 +12,12 @@ APP = Path(__file__).parents[1] / "app.py"
 
 
 @pytest.fixture(autouse=True)
-def no_live_provider(monkeypatch):
-    """Keep tests independent of the developer's real .env and caches."""
+def no_live_provider(monkeypatch, tmp_path):
+    """Keep tests independent of the developer's real .env, DB, and caches."""
     monkeypatch.setenv("DEEPSEEK_API_KEY", "")
     monkeypatch.setenv("METABASE_URL", "")
     monkeypatch.setenv("METABASE_API_KEY", "")
+    monkeypatch.setenv("APP_DB_PATH", str(tmp_path / "test.sqlite3"))
     st.cache_resource.clear()
     yield
     st.cache_resource.clear()
@@ -176,13 +177,13 @@ def test_switching_cohorts_clears_expansion_and_selection():
     assert any("Select a lesson from the tree." in item.value for item in app.info)
 
 
-def test_history_page_is_an_honest_placeholder():
+def test_history_page_starts_empty():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     app.sidebar.radio(key="nav").set_value("Generation History").run()
 
     assert not app.exception
-    assert any("P9" in message.value for message in app.info)
+    assert any("No generations yet" in message.value for message in app.info)
 
 
 def test_track_labels_include_type_and_id():

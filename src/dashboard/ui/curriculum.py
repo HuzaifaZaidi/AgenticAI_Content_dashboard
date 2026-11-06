@@ -30,6 +30,7 @@ from dashboard.services.lesson_generator import GenerationError, generate_lesson
 from dashboard.services.quiz_generator import QuizGenerationError, generate_quiz
 from dashboard.services.sources import SourceResolver
 from dashboard.services.tree import TreeLoader
+from dashboard.storage.db import GenerationStore
 
 COHORT_KEY = "filter_cohort"
 EXPANDED_KEY = "expanded_nodes"
@@ -210,6 +211,7 @@ def render_generation_panel(
     provider: AIProvider | None,
     path: LessonPath | None,
     resolver: SourceResolver,
+    store: GenerationStore,
 ) -> None:
     st.subheader("Generate Content for Lesson")
 
@@ -297,10 +299,18 @@ def render_generation_panel(
                                 except GenerationError as exc:
                                     st.error(str(exc))
                                 else:
+                                    generation_id = _save_generation(
+                                        store,
+                                        lesson=lesson,
+                                        kind="lesson",
+                                        result=result,
+                                        source_kind=resolved.kind,
+                                    )
                                     st.session_state["generated_lesson"] = {
                                         "lesson_id": lesson.id,
                                         "result": result,
                                         "source_kind": resolved.kind,
+                                        "generation_id": generation_id,
                                     }
 
                         if generate_quiz_selected:
@@ -319,10 +329,18 @@ def render_generation_panel(
                                 except QuizGenerationError as exc:
                                     st.error(str(exc))
                                 else:
+                                    generation_id = _save_generation(
+                                        store,
+                                        lesson=lesson,
+                                        kind="quiz",
+                                        result=quiz,
+                                        source_kind=resolved.kind,
+                                    )
                                     st.session_state["generated_quiz"] = {
                                         "lesson_id": lesson.id,
                                         "result": quiz,
                                         "source_kind": resolved.kind,
+                                        "generation_id": generation_id,
                                     }
 
     html_tab, quiz_tab = st.tabs(["Generated HTML", "Generated Quiz"])
@@ -389,11 +407,14 @@ def render_curriculum(
     service: ExplorerService,
     provider: AIProvider | None,
     resolver: SourceResolver | None = None,
+    store: GenerationStore | None = None,
 ) -> None:
     if resolver is None:
         resolver = SourceResolver(
             html_base=load_settings().html_cdn_base_url
         )
+    if store is None:
+        store = GenerationStore(load_settings().sqlite_path)
     cohorts = service.list_cohorts()
     if not cohorts:
         st.info("No cohorts available.")
@@ -426,4 +447,5 @@ def render_curriculum(
             provider,
             st.session_state.get(SELECTED_KEY),
             resolver,
+            store,
         )

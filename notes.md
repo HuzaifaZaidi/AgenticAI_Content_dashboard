@@ -192,6 +192,7 @@ Numbered so we can reference them later.
 | D-021 | 2026-11-06 | Quiz generator enforces exactly four distinct options, one 0-based correct index, both explanations, and the requested question count; one retry then a visible error | This is the TMC contract the platform imports. A silently short or malformed quiz is worse than a retry and an explicit failure |
 | D-022 | 2026-11-06 | Quiz options are shuffled deterministically after validation, with `correct_index` remapped | The model put the correct answer first in 3 of 3 live questions. The seed is per question, so the same quiz always renders in the same order |
 | D-023 | 2026-11-07 | Export: standalone HTML with the body re-sanitized; TMC `.xlsx` with the 20-column header, `Group` = lesson name, `CorAns` 1-based, and formula-like strings forced to text | Matches the platform import contract. Re-sanitizing defends against stored unsafe HTML; forcing `= + - @` cells to text prevents Excel formula injection |
+| D-024 | 2026-11-07 | App-owned SQLite at `APP_DB_PATH` stores every generation with lesson, kind, prompt version, model, source, tokens, timestamp, and output JSON; approvals are a separate table | Source DBs are read-only. SQLite is stdlib, single-file, transactional, and enough for an internal tool. Connections are opened per operation and closed with `closing()` |
 
 ---
 
@@ -367,6 +368,10 @@ purpose.
   prompt now carries a short reason. Prompt v2 forbids true/false and padding.
   In one live run the correct answer sat first in 3 of 3 questions, so options
   are now shuffled with a per-question seed and `correct_index` is remapped.
+- **`with sqlite3.connect(...)` does not close the connection.** It only
+  commits or rolls back. Every operation leaked a handle and held a file lock
+  on Windows. Use `contextlib.closing` and a regression test that deletes the
+  database file after use.
 - **Streamlit has no native tree.** A lazy tree is full-width buttons plus
   `st.session_state`; indentation via spacer columns works and keeps tests
   independent of CSS class names.
@@ -398,5 +403,6 @@ purpose.
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
 - [x] P7 Quiz generator: live call 375 in / 747 out tokens for 3 questions
 - [x] P8 Export (HTML + TMC Excel, 129 tests total)
-- [ ] P9 Persistence and approval
+- [ ] P9 Persistence and approval: SQLite persistence and history done;
+      approval/edit gate and read-only MCP pending
 - [ ] P10 Evaluation harness
