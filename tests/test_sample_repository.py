@@ -273,6 +273,25 @@ def test_cohort_with_missing_course_is_rejected():
         SampleCurriculumRepository(data)
 
 
+def test_sample_activities_only_present(repo):
+    activities = repo.list_lesson_activities(1010)
+
+    assert [activity.kind for activity in activities] == ["reading", "quiz"]
+    assert activities[0].url == ""
+    assert activities[1].detail.startswith("quiz")
+
+
+def test_sample_track_types(repo):
+    assert repo.list_tracks(1)[0].track_type == "foundation"
+
+
+def test_live_and_sample_satisfy_the_contract():
+    from dashboard.repositories.metabase import MetabaseCurriculumRepository
+
+    assert callable(SampleCurriculumRepository.list_lesson_activities)
+    assert callable(MetabaseCurriculumRepository.list_lesson_activities)
+
+
 def test_duplicate_cohort_ids_are_rejected():
     data = {
         "courses": [{"id": 1, "name": "Course"}],

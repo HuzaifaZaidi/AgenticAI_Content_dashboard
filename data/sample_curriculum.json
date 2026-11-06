@@ -43,10 +43,10 @@
     }
   ],
   "tracks": [
-    {"id": 1, "course_id": 1, "name": "Data Science"},
-    {"id": 2, "course_id": 2, "name": "Web Development"},
-    {"id": 3, "course_id": 1, "name": "Machine Learning"},
-    {"id": 4, "course_id": 1, "name": "Empty Track"}
+    {"id": 1, "course_id": 1, "name": "Data Science", "track_type": "foundation"},
+    {"id": 2, "course_id": 2, "name": "Web Development", "track_type": "specialisation"},
+    {"id": 3, "course_id": 1, "name": "Machine Learning", "track_type": "specialisation"},
+    {"id": 4, "course_id": 1, "name": "Empty Track", "track_type": "industry"}
   ],
   "modules": [
     {"id": 10, "track_id": 1, "name": "Python Foundations", "position": 1},
@@ -86,7 +86,10 @@
       "name": "Python Basics Review",
       "slug": "python-basics-review",
       "position": 1,
-      "content": "### Review\n\nRecap of syntax and types."
+      "content": "### Review\n\nRecap of syntax and types.",
+      "sources": [
+        {"kind": "notion", "url": "3801a19a561780cf95d5e862b2f2fe85"}
+      ]
     },
     {
       "id": 1011,
@@ -151,5 +154,19 @@
     {"id": 9002, "name": "Web Basics Journey", "lesson_ids": [2000]},
     {"id": 9003, "name": "Empty Journey", "lesson_ids": []},
     {"id": 9004, "name": "Hidden Lesson Journey", "lesson_ids": [1202]}
+  ],
+  "activities": [
+    {
+      "lesson_id": 1010,
+      "kind": "reading",
+      "title": "Reading",
+      "detail": "Markdown"
+    },
+    {
+      "lesson_id": 1010,
+      "kind": "quiz",
+      "title": "Python Basics Quiz",
+      "detail": "quiz · 10 min · 10 questions"
+    }
   ]
 }

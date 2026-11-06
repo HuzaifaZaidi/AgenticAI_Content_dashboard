@@ -16,6 +16,8 @@ from dashboard.models import (
     CurriculumCounts,
     Journey,
     Lesson,
+    LessonActivity,
+    LessonSource,
     LessonSummary,
     Module,
     Track,
@@ -40,6 +42,14 @@ class SampleCurriculumRepository:
         self._journeys = self._index(data.get("journeys", []), "journeys", Journey)
         self._courses = self._index(data.get("courses", []), "courses", Course)
         self._cohorts = self._index(data.get("cohorts", []), "cohorts", Cohort)
+
+        self._activities_by_lesson: dict[int, list[LessonActivity]] = {}
+        for item in data.get("activities", []):
+            payload = dict(item)
+            lesson_id = int(payload.pop("lesson_id"))
+            self._activities_by_lesson.setdefault(lesson_id, []).append(
+                LessonActivity(**payload)
+            )
 
         self._validate_links()
 
@@ -137,7 +147,13 @@ class SampleCurriculumRepository:
     def _index(items: list[dict], label: str, model) -> dict[int, object]:
         indexed: dict[int, object] = {}
         for item in items:
-            entity = model(**item)
+            payload = dict(item)
+            if label == "lessons":
+                payload["sources"] = tuple(
+                    LessonSource(**source)
+                    for source in payload.get("sources", [])
+                )
+            entity = model(**payload)
             if entity.id in indexed:
                 raise ValueError(f"duplicate id {entity.id} in {label}")
             indexed[entity.id] = entity
@@ -229,6 +245,11 @@ class SampleCurriculumRepository:
             return self._lessons[lesson_id]
         except KeyError:
             raise NotFoundError(f"lesson {lesson_id} not found") from None
+
+    def list_lesson_activities(self, lesson_id: int) -> list[LessonActivity]:
+        if lesson_id not in self._lessons:
+            raise NotFoundError(f"lesson {lesson_id} not found")
+        return list(self._activities_by_lesson.get(lesson_id, []))
 
     def list_journeys_for_track(self, track_id: int) -> list[Journey]:
         if track_id not in self._tracks:
