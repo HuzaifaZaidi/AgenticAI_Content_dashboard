@@ -117,13 +117,34 @@ class MetabaseCurriculumRepository:
     def _load_snapshot(self) -> None:
         cohort_rows = self._client.query(
             RR,
-            "SELECT cohortId, name, courseId, courseType, startDate "
-            "FROM cohort WHERE courseId IS NOT NULL",
+            "SELECT cohortId, name, courseType, startDate FROM cohort",
+        )
+        component_rows = self._client.query(
+            STRAPI,
+            "SELECT id, cohort_id, cohort_name FROM components_course_cohorts",
+        )
+        journey_component_rows = self._client.query(
+            STRAPI,
+            "SELECT entity_id, component_id FROM user_journeys_components "
+            "WHERE component_type = 'course.cohort' AND field = 'cohort'",
+        )
+        journey_content_rows = self._client.query(
+            STRAPI,
+            "SELECT user_journey_id, course_content_id "
+            "FROM user_journeys_learn_content_links",
+        )
+        content_rows = self._client.query(
+            STRAPI,
+            "SELECT id, name, slug, track_order FROM course_contents",
+        )
+        track_content_rows = self._client.query(
+            STRAPI,
+            "SELECT track_id, course_content_id "
+            "FROM tracks_learn_content_links",
         )
         track_rows = self._client.query(
             STRAPI,
-            "SELECT id, name, master_track_name, track_type, module_order "
-            "FROM tracks",
+            "SELECT id, name, track_type, slug, module_order FROM tracks",
         )
         module_rows = self._client.query(
             STRAPI,
@@ -156,15 +177,14 @@ class MetabaseCurriculumRepository:
             )
 
         self._track_name = {int(row[0]): row[1] or "" for row in track_rows}
-        self._track_master_raw = {
-            int(row[0]): row[2] or "" for row in track_rows
-        }
-        self._track_master = {
-            int(row[0]): (row[2] or row[1] or "") for row in track_rows
-        }
-        self._track_type = {int(row[0]): row[3] or "" for row in track_rows}
+        self._track_type = {int(row[0]): row[2] or "" for row in track_rows}
+        self._track_slug = {int(row[0]): row[3] or "" for row in track_rows}
         self._track_module_order = {
             int(row[0]): row[4] or "" for row in track_rows
+        }
+        self._course_name = {int(row[0]): row[1] or "" for row in content_rows}
+        self._course_track_order = {
+            int(row[0]): row[3] or "" for row in content_rows
         }
         self._module_name = {int(row[0]): row[1] or "" for row in module_rows}
         self._module_slug = {int(row[0]): row[2] or "" for row in module_rows}
@@ -199,43 +219,85 @@ class MetabaseCurriculumRepository:
             track_id
             for module_id in self._visible_modules
             for track_id in self._module_tracks.get(module_id, set())
-            if self._track_master_raw.get(track_id)
-        }
-        self._visible_masters = {
-            self._track_master[track_id] for track_id in self._visible_tracks
         }
 
-        self._cohorts = []
-        for row in cohort_rows:
-            cohort_id, name, course_id, course_type, start_date = row
-            course_id = int(course_id)
-            if not self._track_master_raw.get(course_id):
-                continue
-            if self._track_master.get(course_id) not in self._visible_masters:
-                continue
-            self._cohorts.append(
-                Cohort(
-                    id=str(cohort_id),
-                    name=name or "",
-                    course_id=course_id,
-                    course_type=course_type or "",
-                    start_date=_date_str(start_date),
-                )
+        track_content: dict[int, set[int]] = {}
+        for track_id, content_id in track_content_rows:
+            track_content.setdefault(int(content_id), set()).add(
+                int(track_id)
             )
-        self._cohorts.sort(key=lambda cohort: cohort.name)
-        self._cohorts.sort(
-            key=lambda cohort: cohort.start_date, reverse=True
-        )
+        self._course_tracks: dict[int, set[int]] = {}
+        for content_id, track_ids in track_content.items():
+            visible = track_ids & self._visible_tracks
+            if visible:
+                self._course_tracks[content_id] = visible
 
-        self._reachable_masters = {
-            self._track_master[cohort.course_id]
-            for cohort in self._cohorts
-            if cohort.course_id is not None
+        cohort_meta = {str(row[0]): row for row in cohort_rows}
+        component_cohort = {
+            int(row[0]): (str(row[1] or ""), row[2] or "")
+            for row in component_rows
         }
+        journey_components: dict[int, set[int]] = {}
+        for entity_id, component_id in journey_component_rows:
+            journey_components.setdefault(int(entity_id), set()).add(
+                int(component_id)
+            )
+        journey_contents: dict[int, set[int]] = {}
+        for journey_id, content_id in journey_content_rows:
+            journey_contents.setdefault(int(journey_id), set()).add(
+                int(content_id)
+            )
+
+        course_cohorts: dict[int, dict[str, Cohort]] = {}
+        for journey_id, content_ids in journey_contents.items():
+            for component_id in journey_components.get(journey_id, set()):
+                cohort_id, component_name = component_cohort.get(
+                    component_id, ("", "")
+                )
+                if not cohort_id:
+                    continue
+                meta = cohort_meta.get(cohort_id)
+                name = (
+                    (meta[1] if meta and meta[1] else component_name)
+                    or cohort_id
+                )
+                course_type = (meta[3] if meta else "") or ""
+                start_date = _date_str(meta[4]) if meta else ""
+                for content_id in content_ids:
+                    course_cohorts.setdefault(content_id, {}).setdefault(
+                        cohort_id,
+                        Cohort(
+                            id=cohort_id,
+                            name=name,
+                            course_id=content_id,
+                            course_type=course_type,
+                            start_date=start_date,
+                        ),
+                    )
+
+        self._courses: dict[int, Course] = {}
+        self._cohorts_by_course: dict[int, list[Cohort]] = {}
+        for content_id in self._course_tracks:
+            if content_id not in self._course_name:
+                continue
+            cohorts = list(course_cohorts.get(content_id, {}).values())
+            if not cohorts:
+                continue
+            self._courses[content_id] = Course(
+                id=content_id,
+                name=self._course_name[content_id] or f"Course {content_id}",
+            )
+            by_name = sorted(cohorts, key=lambda cohort: cohort.name)
+            self._cohorts_by_course[content_id] = sorted(
+                by_name,
+                key=lambda cohort: cohort.start_date,
+                reverse=True,
+            )
+
         self._reachable_tracks = {
             track_id
-            for track_id in self._visible_tracks
-            if self._track_master[track_id] in self._reachable_masters
+            for content_id in self._courses
+            for track_id in self._course_tracks.get(content_id, set())
         }
         self._reachable_modules = {
             module_id
@@ -280,26 +342,39 @@ class MetabaseCurriculumRepository:
             ).append(chapter_id)
 
         self._counts = CurriculumCounts(
-            cohorts=len(self._cohorts),
-            courses=len(self._reachable_masters),
+            cohorts=len(
+                {
+                    cohort.id
+                    for cohorts in self._cohorts_by_course.values()
+                    for cohort in cohorts
+                }
+            ),
+            courses=len(self._courses),
             tracks=len(self._reachable_tracks),
             modules=len(self._reachable_modules),
             chapters=len(self._reachable_chapters),
             lessons=self._lesson_count,
         )
 
-    def list_cohorts(self) -> list[Cohort]:
-        return list(self._cohorts)
+    def list_courses(self) -> list[Course]:
+        return sorted(
+            self._courses.values(),
+            key=lambda course: (course.name, course.id),
+        )
+
+    def list_cohorts(self, course_id: int) -> list[Cohort]:
+        if course_id not in self._courses:
+            raise NotFoundError(f"course {course_id} not found")
+        return list(self._cohorts_by_course[course_id])
 
     def get_course(self, course_id: int) -> Course:
-        master = self._track_master.get(course_id)
-        if master is None:
-            raise NotFoundError(f"course {course_id} not found")
-        return Course(id=course_id, name=master)
+        try:
+            return self._courses[course_id]
+        except KeyError:
+            raise NotFoundError(f"course {course_id} not found") from None
 
     def list_tracks(self, course_id: int) -> list[Track]:
-        master = self._track_master.get(course_id)
-        if master is None:
+        if course_id not in self._courses:
             raise NotFoundError(f"course {course_id} not found")
         tracks = [
             Track(
@@ -308,10 +383,15 @@ class MetabaseCurriculumRepository:
                 name=self._track_name.get(track_id, ""),
                 track_type=self._track_type.get(track_id, ""),
             )
-            for track_id in self._visible_tracks
-            if self._track_master.get(track_id) == master
+            for track_id in self._course_tracks.get(course_id, set())
         ]
-        return sorted(tracks, key=lambda track: (track.name, track.id))
+        return _sort_by_slugs(
+            tracks,
+            self._course_track_order.get(course_id, ""),
+            lambda track: self._track_slug.get(track.id, ""),
+            lambda track: track.name,
+            lambda track: track.id,
+        )
 
     def counts(self) -> CurriculumCounts:
         return self._counts
