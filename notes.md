@@ -152,9 +152,20 @@ tracks
 components_course_cohorts
   <- user_journeys_components (component_type 'course.cohort', field 'cohort')
 user_journeys
-  -> user_journeys_learn_content_links
+  -> user_journeys_learn_content_links          (22 rows)
+  -> user_journeys_alma_x_learn_content_links   (7 rows)
 course_contents
 ```
+
+Both journey-to-content link tables are declared relations and are unioned.
+The standard table alone leaves 204 cohorts unreachable; the AlmaX table
+covers those journeys. Example: `Cohort ProX24-7` -> component 194 ->
+journey 25 -> AlmaX content 9 (`AlmaX-The Last Mile(New)`) -> track 16.
+Using both tables, 646 of the 668 RR cohorts reach a course content with a
+linked track. The remaining 22 have no verified mapping: 20 have no
+`courseId` and no journey-content link; 2 have a `courseId` but no content
+link. They are shown in the separate group
+`Cohorts without a verified curriculum` (D-035).
 
 Verified live for `Cohort DS2609A`:
 
@@ -247,6 +258,9 @@ Numbered so we can reference them later.
 | D-031 | 2026-11-07 | Quiz prompts test the subject, not the document. Document-referential questions are rejected and retried. Explanations avoid lesson references where possible and may be identical. Resolved lesson sources and quiz input are capped at 40,000 characters; HTML lesson generation still truncates at 20,000 | Live quizzes asked what the lesson or agenda said instead of testing concepts. Prompt-only can drift, so questions are validated; explanations stay prompt-guided because a hard ban can block lessons where a reference is unavoidable |
 | D-032 | 2026-11-07 | Course-first navigation: `Course / Curriculum` = `course_contents`; cohorts come only from `components_course_cohorts` via `user_journeys_components`; tracks come only from `tracks_learn_content_links`, ordered by `course_contents.track_order`. Remove the `master_track_name` grouping | Verified live chain. The old derived grouping showed four unrelated AI Engineering variants and hid the four tracks actually linked to the cohort. Supersedes the course grouping in D-017 |
 | D-033 | 2026-11-07 | Every track linked to the selected course content appears, even when it has no authored lesson. An empty track is a leaf with `No authored lessons yet.` Modules, chapters, and lessons still require an authored lesson | User ruling: linked tracks must not disappear to make the tree look cleaner. Empty placeholders are real curriculum structure, not a data error. Amends D-018 for the track level only |
+| D-034 | 2026-11-07 | The cohort -> course chain unions `user_journeys_learn_content_links` and `user_journeys_alma_x_learn_content_links`. Both are declared journey-to-content relations | The standard table alone reached 442 of 668 cohorts; adding the AlmaX table reaches 646. The missing 204 cohorts were not orphans, just linked through the second table. Example: `Cohort ProX24-7` -> journey 25 -> AlmaX content 9 |
+| D-035 | 2026-11-07 | Cohorts with no verified course-content mapping appear under `Cohorts without a verified curriculum`. Selecting one shows an explanation and no tree. No fallback is derived from `master_track_name` or guessed | The user wants every cohort visible. The 22 unmapped cohorts cannot be placed under a course without inventing a relationship. Showing them with an honest explanation is better than dropping them or guessing |
+| D-036 | 2026-11-07 | A global `Find a cohort (any course)` search selects the matching course and cohort automatically; changing the course filters the cohort list to that course | User requested bidirectional navigation: search a cohort -> fetch its course, or choose a course -> see all its cohorts. The finder searches assigned and unassigned cohorts |
 
 ---
 
@@ -461,6 +475,15 @@ purpose.
 - **Fake query results can mask column-shape bugs.** A fixture that returned
   five cohort columns hid an index error against the real four-column query.
   Live verification caught it; the fixture now matches the real query shape.
+- **A missing row in one link table is not proof of no link.** 204 cohorts
+  looked unmapped because only `user_journeys_learn_content_links` was read.
+  The declared sibling table `user_journeys_alma_x_learn_content_links`
+  covered them. Check every declared relation before concluding that data is
+  absent or that a cohort is orphaned.
+- **The honest state for unmappable records is a visible group, not silence.**
+  22 cohorts have no verified course content. Hiding them looked like a bug;
+  inventing a course would be dishonest. A separate group with an explanation
+  keeps them discoverable without fabricating a relationship.
 
 ---
 
@@ -474,6 +497,8 @@ purpose.
 - [x] P3c Course-first navigation (course_contents -> cohort -> tracks ->
       modules -> chapters -> lessons; every linked track shown, empty tracks
       marked as leaves; see D-032 and D-033)
+- [x] P3d Complete cohort coverage (both journey-content tables; unassigned
+      group for 22 unmapped cohorts; global cohort finder; see D-034..D-036)
 - [x] P4 Lesson view — dropped by user request (2026-11-07): lesson content
       is never rendered; activity links are shown in a table instead (D-026)
 - [x] P5 AI provider interface (31 tests total)

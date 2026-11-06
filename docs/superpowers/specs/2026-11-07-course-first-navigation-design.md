@@ -54,12 +54,19 @@ chapter 67 -> lesson 47.
 | UI entity | Backing record | Notes |
 |---|---|---|
 | Course / Curriculum | `course_contents` | `id`, `name`, `slug`, `track_order` |
-| Cohort | `components_course_cohorts` + RR `cohort` | joined by `cohort_id = cohort.cohortId`; RR supplies `courseType` and `startDate` |
+| Cohort | `components_course_cohorts` + RR `cohort` | joined by `cohort_id = cohort.cohortId`; RR supplies `courseType` and `startDate`; journey links come from both `user_journeys_learn_content_links` and `user_journeys_alma_x_learn_content_links` |
 | Track | `tracks` | reached through `tracks_learn_content_links`; distinct `id` preserved |
 | Module / Chapter / Lesson | existing tables | visibility unchanged (D-018) |
 
 Cross-database joins are done in Python because Metabase cannot join RR (db 2)
 and Strapi (db 79) in one query.
+
+Both declared journey-to-content link tables are unioned. The standard table
+alone leaves 204 cohorts unreachable; the AlmaX table covers them. A cohort
+with no verified content link is shown under
+`Cohorts without a verified curriculum` with an explanation, never assigned to
+a course by guesswork. A global `Find a cohort (any course)` selector sets the
+course and cohort automatically; changing the course filters the cohort list.
 
 ## 4. Ordering
 
@@ -109,5 +116,10 @@ Live example: content 34's `track_order` names a fifth slug,
 6. Modules, chapters, and lessons follow stored slug order with a deterministic
    fallback.
 7. Selecting a lesson still fills `Generate Content for Lesson`.
-8. All existing tests pass; generation, history, and export pages unaffected.
-9. Every database statement is a read-only `SELECT`.
+8. Every RR cohort is reachable: assigned cohorts appear under their course;
+   the 22 with no verified link appear under
+   `Cohorts without a verified curriculum`.
+9. Searching a cohort in the global finder sets its course and cohort;
+   changing the course filters the cohort list.
+10. All existing tests pass; generation, history, and export pages unaffected.
+11. Every database statement is a read-only `SELECT`.
