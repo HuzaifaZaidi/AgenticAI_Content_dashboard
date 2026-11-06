@@ -206,6 +206,24 @@ def render_tree(
             )
 
 
+def _save_generation(store, *, lesson, kind, result, source_kind):
+    try:
+        return store.save_generation(
+            lesson_id=lesson.id,
+            lesson_name=lesson.name,
+            kind=kind,
+            prompt_version=result.prompt_version,
+            model=result.model,
+            source_kind=source_kind,
+            tokens_in=result.tokens_in,
+            tokens_out=result.tokens_out,
+            output_json=result.doc.model_dump_json(),
+        )
+    except Exception as exc:
+        st.warning(f"Generated, but could not save to history: {exc}")
+        return None
+
+
 def render_generation_panel(
     service: ExplorerService,
     provider: AIProvider | None,

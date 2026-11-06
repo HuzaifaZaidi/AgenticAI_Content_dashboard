@@ -4,8 +4,10 @@ import pytest
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
+from dashboard.config import load_settings
 from dashboard.repositories.sample import SampleCurriculumRepository
 from dashboard.services.explorer import ExplorerService
+from dashboard.storage.db import GenerationStore
 
 SAMPLE = Path(__file__).parents[1] / "data" / "sample_curriculum.json"
 APP = Path(__file__).parents[1] / "app.py"
@@ -411,3 +413,106 @@ def test_hidden_lesson_journey_is_not_shown():
     app.button(key="tree_track_3").click().run()
 
     assert not any("Hidden Lesson Journey" in item.value for item in app.caption)
+
+
+def test_successful_generation_is_saved_and_enables_download():
+    def app_fn():
+        from dashboard.ai.provider import AIResult
+        from dashboard.config import load_settings
+        from dashboard.models import (
+            Chapter,
+            Cohort,
+            Course,
+            CurriculumCounts,
+            Lesson,
+            LessonSummary,
+            Module,
+            Track,
+        )
+        from dashboard.services.explorer import ExplorerService
+        from dashboard.services.sources import SourceResolver
+        from dashboard.storage.db import GenerationStore
+        from dashboard.ui.curriculum import render_curriculum
+
+        class Provider:
+            def complete_json(self, *, system, user):
+                return AIResult(
+                    data={
+                        "title": "Generated Lesson",
+                        "objectives": ["Explain the source"],
+                        "sections": [
+                            {"heading": "Body", "body_html": "<p>Content</p>"}
+                        ],
+                        "key_takeaways": ["One idea"],
+                        "full_html": "<p>Content</p>",
+                    },
+                    model="fake-model",
+                    tokens_in=10,
+                    tokens_out=20,
+                )
+
+        class Repo:
+            def list_cohorts(self):
+                return [Cohort(id="c1", name="Cohort", course_id=1)]
+
+            def get_course(self, course_id):
+                return Course(id=1, name="Course")
+
+            def counts(self):
+                return CurriculumCounts(1, 1, 1, 1, 1, 1)
+
+            def list_tracks(self, course_id):
+                return [Track(id=1, course_id=course_id, name="Track")]
+
+            def list_modules(self, track_id):
+                return [Module(id=1, track_id=track_id, name="Module")]
+
+            def list_chapters(self, module_id):
+                return [Chapter(id=1, module_id=module_id, name="Chapter")]
+
+            def list_lessons(self, chapter_id):
+                return [LessonSummary(id=1, chapter_id=chapter_id, name="Lesson")]
+
+            def get_lesson(self, lesson_id):
+                return Lesson(
+                    id=1,
+                    chapter_id=1,
+                    name="Lesson",
+                    content="Source text for generation.",
+                )
+
+            def list_lesson_activities(self, lesson_id):
+                return []
+
+            def list_journeys_for_track(self, track_id):
+                return []
+
+        class Fetcher:
+            def get(self, url):
+                return ""
+
+            def post_json(self, url, payload):
+                return {}
+
+        render_curriculum(
+            ExplorerService(Repo()),
+            Provider(),
+            SourceResolver(fetcher=Fetcher()),
+            GenerationStore(load_settings().sqlite_path),
+        )
+
+    app = AppTest.from_function(app_fn, default_timeout=15).run()
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_1").click().run()
+    app.button(key="tree_chapter_1").click().run()
+    app.button(key="tree_lesson_1").click().run()
+    app.checkbox(key="option_quiz").set_value(False).run()
+    app.button(key="generate_button").click().run()
+
+    assert not app.exception
+    store = GenerationStore(load_settings().sqlite_path)
+    rows = store.list_recent()
+    assert len(rows) == 1
+    assert rows[0]["kind"] == "lesson"
+    assert rows[0]["tokens_in"] == 10
+    assert app.download_button(key="download_html_button").disabled is False

@@ -372,6 +372,10 @@ purpose.
   commits or rolls back. Every operation leaked a handle and held a file lock
   on Windows. Use `contextlib.closing` and a regression test that deletes the
   database file after use.
+- **Green tests can miss the success path.** A missing save helper shipped
+  because no test clicked Generate with a usable source and a fake provider.
+  The new end-to-end click test checks the history row and the enabled
+  download button.
 - **Streamlit has no native tree.** A lazy tree is full-width buttons plus
   `st.session_state`; indentation via spacer columns works and keeps tests
   independent of CSS class names.
