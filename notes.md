@@ -140,9 +140,44 @@ Tracks group into programmes: `rds-rr-strapi:tracks_program_name_links`
 into track categories: `tracks_track_category_links` (72 rows; 72 distinct
 tracks, 19 categories).
 
-The chain below tracks remains the verified one above. The course -> tracks
-grouping used by the dashboard is derived from the track's `programme`, not a
-declared cohort/course assignment.
+### Course-first chain (verified 2026-11-07)
+
+Navigation is driven by the curriculum link tables, not by `cohort.courseId`
+or `master_track_name`:
+
+```
+course_contents
+  <- tracks_learn_content_links
+tracks
+components_course_cohorts
+  <- user_journeys_components (component_type 'course.cohort', field 'cohort')
+user_journeys
+  -> user_journeys_learn_content_links
+course_contents
+```
+
+Verified live for `Cohort DS2609A`:
+
+- RR `cohort` row `09c3f083-…`, `courseId = 33`.
+- Strapi `components_course_cohorts` id 891, same UUID, name `Cohort DS2609A`.
+- `user_journeys_components`: journey 33 -> component 891.
+- `user_journeys_learn_content_links`: journey 33 -> course_content 34,
+  `Professional Certification in AI Systems & Data Science`.
+- `tracks_learn_content_links`: content 34 -> tracks 75, 76, 77, 79
+  (Agentic AI Engineering, Data Intelligence Engineering, AI Forward Deployed
+  Engineering, Applied AI Research).
+- The old grouping (`courseId` 33 -> `master_track_name` `AI Engineering`)
+  returned tracks 33, 57, 60, 62, none linked to content 34.
+- Tracks 76, 77, 79 have modules and chapters, but every lesson is an empty
+  placeholder: 0 content, no source column, no activity. Track 75 has three
+  authored modules.
+- `course_contents.track_order` for content 34 names a fifth slug,
+  `deep-ai-engineering-a3s-ds-v1-uj-33`, with no linked track; ordering
+  ignores it.
+
+The chain below tracks remains the verified one above. The business `courses`
+table is still not mapped to `course_contents`; the UI labels the first
+selector `Course / Curriculum` and uses `course_contents` directly.
 
 ---
 
@@ -210,6 +245,8 @@ Numbered so we can reference them later.
 | D-029 | 2026-11-07 | Project MCP server `app-db-readonly`: one tool, single-SELECT guard, SQLite opened with `mode=ro`, 100-row cap, stdio transport | Gives Claude Code safe inspection of the app database. Two independent layers prevent writes. Requires user approval in a new session |
 | D-030 | 2026-11-07 | A journey is labelled `{goal_type} · {plan_type} (#{id})`, not by a name column | `user_journeys` has no `name` column; the live query failed on every track. The id disambiguates rows that share a goal/plan pair. Never present the label as a curriculum name |
 | D-031 | 2026-11-07 | Quiz prompts test the subject, not the document. Document-referential questions are rejected and retried. Explanations avoid lesson references where possible and may be identical. Resolved lesson sources and quiz input are capped at 40,000 characters; HTML lesson generation still truncates at 20,000 | Live quizzes asked what the lesson or agenda said instead of testing concepts. Prompt-only can drift, so questions are validated; explanations stay prompt-guided because a hard ban can block lessons where a reference is unavoidable |
+| D-032 | 2026-11-07 | Course-first navigation: `Course / Curriculum` = `course_contents`; cohorts come only from `components_course_cohorts` via `user_journeys_components`; tracks come only from `tracks_learn_content_links`, ordered by `course_contents.track_order`. Remove the `master_track_name` grouping | Verified live chain. The old derived grouping showed four unrelated AI Engineering variants and hid the four tracks actually linked to the cohort. Supersedes the course grouping in D-017 |
+| D-033 | 2026-11-07 | Every track linked to the selected course content appears, even when it has no authored lesson. An empty track is a leaf with `No authored lessons yet.` Modules, chapters, and lessons still require an authored lesson | User ruling: linked tracks must not disappear to make the tree look cleaner. Empty placeholders are real curriculum structure, not a data error. Amends D-018 for the track level only |
 
 ---
 
@@ -412,6 +449,17 @@ purpose.
   `list_chapters`/`list_lessons` filter out nodes whose subtree has no usable
   lesson. The UI has no per-level empty messages; a single global message is
   enough when nothing is usable.
+- **A derived grouping can silently replace the real link chain.** Comparing
+  names is not enough; compare the IDs the UI shows with the link table. The
+  old course grouping returned four real but unrelated tracks while hiding the
+  four linked ones.
+- **"Empty" and "missing" are different facts.** A track can be linked to the
+  curriculum and still contain only placeholder lessons. Hiding it makes a data
+  fact look like a navigation bug. Show the track and state that it has no
+  authored lessons yet.
+- **Fake query results can mask column-shape bugs.** A fixture that returned
+  five cohort columns hid an index error against the real four-column query.
+  Live verification caught it; the fixture now matches the real query shape.
 
 ---
 
@@ -422,6 +470,9 @@ purpose.
 - [x] P3 Explorer UI (track-first, 21 tests total)
 - [x] P3b Cohort-first lazy tree (cohort -> course -> tracks -> modules ->
       chapters -> lessons; empty nodes hidden; pure Streamlit tree)
+- [x] P3c Course-first navigation (course_contents -> cohort -> tracks ->
+      modules -> chapters -> lessons; every linked track shown, empty tracks
+      marked as leaves; see D-032 and D-033)
 - [x] P4 Lesson view — dropped by user request (2026-11-07): lesson content
       is never rendered; activity links are shown in a table instead (D-026)
 - [x] P5 AI provider interface (31 tests total)
