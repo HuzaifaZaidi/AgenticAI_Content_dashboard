@@ -22,7 +22,6 @@ def render_history(store: GenerationStore) -> None:
             "Prompt": row["prompt_version"],
             "Model": row["model"],
             "Tokens": f"{row['tokens_in'] or 0} / {row['tokens_out'] or 0}",
-            "Source": row["source_kind"] or "",
             "Created (UTC)": row["created_at"],
         }
         for row in rows

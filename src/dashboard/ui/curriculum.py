@@ -402,12 +402,9 @@ def render_generation_panel(
         html_export = ""
         if generated and generated["lesson_id"] == lesson.id:
             result = generated["result"]
-            source_kind = generated.get("source_kind")
-            suffix = f" · source {source_kind}" if source_kind else ""
             st.caption(
                 f"{result.model} · {result.prompt_version} · "
                 f"{result.tokens_in or 0} in / {result.tokens_out or 0} out tokens"
-                f"{suffix}"
             )
             components.html(result.doc.full_html, height=600, scrolling=True)
             html_export = build_lesson_html(lesson.name, result.doc.full_html)
@@ -429,12 +426,9 @@ def render_generation_panel(
         quiz_export = b""
         if generated and generated["lesson_id"] == lesson.id:
             result = generated["result"]
-            source_kind = generated.get("source_kind")
-            suffix = f" · source {source_kind}" if source_kind else ""
             st.caption(
                 f"{result.model} · {result.prompt_version} · "
                 f"{result.tokens_in or 0} in / {result.tokens_out or 0} out tokens"
-                f"{suffix}"
             )
             render_quiz(result.doc)
             quiz_export = build_quiz_workbook(lesson.name, result.doc)

@@ -196,6 +196,7 @@ Numbered so we can reference them later.
 | D-025 | 2026-11-07 | Approval gate removed by user request. Exports are available immediately after generation; the History page has no approval column | The user judged the current app sufficient without a formal approval step. Human review before download remains possible, just not enforced |
 | D-026 | 2026-11-07 | The selected lesson shows its Strapi ID and a table of activities (name + link only). Activity metadata is fetched per selection and cached | Users can locate the lesson in Strapi and see its materials without loading or rendering lesson content |
 | D-027 | 2026-11-07 | Source priority: linked source (Notion/HTML/notebook/Colab/gist) → lesson Markdown → assignment/project activity | User prefers the linked material as authoritative. Markdown is the fallback when links fail, are unpublished, or yield no text |
+| D-028 | 2026-11-07 | The Source column is removed from History, and the source kind is no longer shown on generated tabs. `source_kind` is still stored in SQLite for audit | User asked to remove the column. Keeping the stored value preserves the audit trail without adding UI noise |
 
 ---
 
