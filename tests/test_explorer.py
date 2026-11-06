@@ -15,6 +15,8 @@ APP = Path(__file__).parents[1] / "app.py"
 def no_live_provider(monkeypatch):
     """Keep tests independent of the developer's real .env and caches."""
     monkeypatch.setenv("DEEPSEEK_API_KEY", "")
+    monkeypatch.setenv("METABASE_URL", "")
+    monkeypatch.setenv("METABASE_API_KEY", "")
     st.cache_resource.clear()
     yield
     st.cache_resource.clear()

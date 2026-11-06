@@ -145,6 +145,11 @@ declared cohort/course assignment.
       or are there orphaned rows?
 - [ ] How will we access data: direct read-only connection, Strapi API, or an
       approved MCP server? Credentials and network access are not yet granted.
+      Metabase credentials are configured, but on 2026-11-06 both database_id 2
+      (rds-rr) and database_id 79 (rds-rr-strapi) returned
+      `SQLNonTransientConnectionException`. The API key is accepted; Metabase
+      itself cannot reach the databases. Check the Metabase database settings
+      and whether the replicas are running or reachable.
 - [x] What does "cohort" mean in this data model versus a Strapi `batch`?
       `rds-rr:cohort` is a batch; `courseId` points to `tracks.id`. See
       section 2.
@@ -183,6 +188,7 @@ Numbered so we can reference them later.
 | D-017 | 2026-11-06 | Cohort-first lazy tree: Cohort -> Course -> Tracks -> Modules -> Chapters -> Lessons. Course is 1:1 with the cohort; course -> tracks is derived from the track's programme and labelled derived. Pure Streamlit tree; generation stays lesson-level | One cohort is one batch enrolled in one course. `cohort.courseId` is the only verified cohort link; `programme` is the only declared grouping of tracks. Supersedes D-013 and D-015. Design: `docs/superpowers/specs/2026-11-05-cohort-first-tree-design.md` |
 | D-018 | 2026-11-06 | Hide empty curriculum nodes; no per-node empty messages. A lesson is usable if it has Markdown, any source link (video, HTML, code, gist, Colab, notebook, discussion), or a linked activity (assessment, assignment, coding test, project). Repositories return only nodes whose subtree has a usable lesson | User requirement: no empty tracks/modules/chapters/lessons in the UI. The schema's sampled profile shows many lessons are video- or quiz-only, so filtering on Markdown alone would hide real lessons |
 | D-019 | 2026-11-06 | Structure-only UI: selecting a lesson loads no content. On Generate, fetch the lesson, activities, and resolve the best source, then generate from the resolved text. Original content is never rendered. Resolved sources are cached for the session | Selection was fetching content, links, and external pages on every rerun before the user asked for anything. Lazy loading makes selection instant and puts all cost behind the explicit action |
+| D-020 | 2026-11-06 | Repository factory: live Metabase when `METABASE_URL` and `METABASE_API_KEY` are set, otherwise sample; a live failure falls back to sample with a visible banner and error | Live data must never be silently replaced by fixtures. The banner keeps the data source honest. A "Reload data" button clears the cached choice after the connection is fixed |
 
 ---
 

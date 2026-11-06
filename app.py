@@ -4,7 +4,7 @@ import streamlit as st
 
 from dashboard.ai.deepseek import DeepSeekProvider
 from dashboard.config import load_settings
-from dashboard.repositories.sample import SampleCurriculumRepository
+from dashboard.repositories.factory import RepositoryChoice, build_repository
 from dashboard.services.explorer import ExplorerService
 from dashboard.ui.curriculum import render_curriculum
 
@@ -14,8 +14,8 @@ NAV_ITEMS = ["Curriculum", "Generation History", "Settings"]
 
 
 @st.cache_resource
-def get_repository() -> SampleCurriculumRepository:
-    return SampleCurriculumRepository.from_file(DATA_PATH)
+def get_repository() -> RepositoryChoice:
+    return build_repository(load_settings(), DATA_PATH)
 
 
 @st.cache_resource
@@ -33,20 +33,33 @@ def get_provider() -> DeepSeekProvider | None:
 
 st.set_page_config(page_title="Program Internal Dashboard", layout="wide")
 
-service = ExplorerService(get_repository())
+choice = get_repository()
+service = ExplorerService(choice.repository)
 counts = service.counts()
 
 with st.sidebar:
     st.markdown("## Program Dashboard")
     nav = st.radio("Navigation", NAV_ITEMS, key="nav", label_visibility="collapsed")
+    st.caption(
+        "Data: LIVE Metabase" if choice.source == "live" else "Data: SAMPLE (synthetic)"
+    )
+    if st.button("Reload data", key="reload_data"):
+        get_repository.clear()
+        st.rerun()
 
 st.title("Program Internal Dashboard")
 st.caption(
     "Explore the curriculum and generate HTML lesson material and MCQ quizzes "
     "for any lesson, on demand."
 )
+if choice.error:
+    st.warning(
+        "Live Metabase is unavailable, so the app is showing synthetic sample "
+        f"data. {choice.error}"
+    )
 st.caption(
-    f"Sample data: {counts.cohorts} cohorts · {counts.courses} courses · "
+    f"Data source: {'Live Metabase' if choice.source == 'live' else 'Synthetic sample'}"
+    f" · {counts.cohorts} cohorts · {counts.courses} courses · "
     f"{counts.tracks} tracks · {counts.modules} modules · "
     f"{counts.chapters} chapters · {counts.lessons} lessons"
 )
