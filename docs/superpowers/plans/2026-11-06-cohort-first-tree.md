@@ -10,6 +10,12 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-05-cohort-first-tree-design.md`
 
+> **Amendment 2026-11-06:** the user required empty nodes to be hidden.
+> D-018 supersedes Task 5's per-node empty-state messages and tests. The tree
+> now hides empty cohorts, courses, tracks, modules, chapters, and lessons;
+> a lesson is usable when it has Markdown, a source link, or a linked
+> activity. The empty-state steps below are historical.
+
 ## Global Constraints
 
 - Source databases are read-only. This plan does not connect to a database.

@@ -82,7 +82,7 @@ def test_counts_come_from_one_repository_call(service):
         counts.modules,
         counts.chapters,
         counts.lessons,
-    ) == (3, 2, 3, 4, 5, 8)
+    ) == (3, 2, 3, 4, 5, 9)
 
 
 def test_app_starts_with_the_latest_cohort():
@@ -93,7 +93,7 @@ def test_app_starts_with_the_latest_cohort():
     assert app.sidebar.radio(key="nav").value == "Curriculum"
     assert app.selectbox(key="filter_cohort").value.name == "MS-CS Feb 2025"
     assert any("3 cohorts" in caption.value for caption in app.caption)
-    assert any("8 lessons" in caption.value for caption in app.caption)
+    assert any("9 lessons" in caption.value for caption in app.caption)
 
 
 def test_course_and_tracks_render_under_the_cohort():
@@ -203,4 +203,26 @@ def test_empty_lesson_is_not_rendered():
     app.button(key="tree_chapter_120").click().run()
 
     assert "tree_lesson_1200" in [button.key for button in app.button]
+    assert "tree_lesson_1201" in [button.key for button in app.button]
     assert "tree_lesson_1202" not in [button.key for button in app.button]
+
+
+def test_material_only_lesson_disables_generation():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.button(key="tree_track_3").click().run()
+    app.button(key="tree_module_12").click().run()
+    app.button(key="tree_chapter_120").click().run()
+    app.button(key="tree_lesson_1201").click().run()
+
+    assert app.button(key="generate_button").disabled is True
+    assert any("no Markdown source" in item.value for item in app.caption)
+    assert any("no Markdown source" in item.value for item in app.info)
+
+
+def test_hidden_lesson_journey_is_not_shown():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.button(key="tree_track_3").click().run()
+
+    assert not any("Hidden Lesson Journey" in item.value for item in app.caption)

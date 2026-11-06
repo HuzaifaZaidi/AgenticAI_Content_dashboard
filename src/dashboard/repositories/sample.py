@@ -94,6 +94,40 @@ class SampleCurriculumRepository:
             if cohort.course_id in self._visible_course_ids
         ]
 
+        self._reachable_course_ids = {
+            cohort.course_id
+            for cohort in self._visible_cohorts
+            if cohort.course_id is not None
+        }
+        reachable_tracks = [
+            track
+            for course_id in self._reachable_course_ids
+            for track in self._visible_tracks_by_course.get(course_id, [])
+        ]
+        reachable_modules = [
+            module
+            for track in reachable_tracks
+            for module in self._visible_modules_by_track.get(track.id, [])
+        ]
+        reachable_chapters = [
+            chapter
+            for module in reachable_modules
+            for chapter in self._visible_chapters_by_module.get(module.id, [])
+        ]
+        reachable_lessons = [
+            lesson
+            for chapter in reachable_chapters
+            for lesson in self._visible_lessons_by_chapter.get(chapter.id, [])
+        ]
+        self._visible_counts = CurriculumCounts(
+            cohorts=len(self._visible_cohorts),
+            courses=len(self._reachable_course_ids),
+            tracks=len(reachable_tracks),
+            modules=len(reachable_modules),
+            chapters=len(reachable_chapters),
+            lessons=len(reachable_lessons),
+        )
+
     @classmethod
     def from_file(cls, path: str | Path) -> "SampleCurriculumRepository":
         with open(path, encoding="utf-8") as handle:
@@ -161,22 +195,7 @@ class SampleCurriculumRepository:
             raise NotFoundError(f"course {course_id} not found") from None
 
     def counts(self) -> CurriculumCounts:
-        return CurriculumCounts(
-            cohorts=len(self._visible_cohorts),
-            courses=len(self._visible_course_ids),
-            tracks=sum(
-                len(items) for items in self._visible_tracks_by_course.values()
-            ),
-            modules=sum(
-                len(items) for items in self._visible_modules_by_track.values()
-            ),
-            chapters=sum(
-                len(items) for items in self._visible_chapters_by_module.values()
-            ),
-            lessons=sum(
-                len(items) for items in self._visible_lessons_by_chapter.values()
-            ),
-        )
+        return self._visible_counts
 
     def list_modules(self, track_id: int) -> list[Module]:
         if track_id not in self._tracks:

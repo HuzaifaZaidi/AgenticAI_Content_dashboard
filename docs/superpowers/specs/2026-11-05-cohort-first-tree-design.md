@@ -80,7 +80,8 @@ A track may link to more than one programme (193 links for 84 tracks). The
 adapter will pick the lowest programme id and surface a warning; this must be
 verified against live rows before the MySQL adapter is trusted.
 
-Cohorts with a null `courseId` are listed with "no course" and produce no tree.
+Cohorts with a null `courseId`, or whose course has no usable track, are
+hidden (D-018).
 
 ## 7. Approaches considered
 
@@ -124,7 +125,9 @@ class Track:
     name: str
 ```
 
-`Module`, `Chapter`, `LessonSummary`, `Lesson`, and `Journey` are unchanged.
+`Module`, `Chapter`, and `Journey` are unchanged. `LessonSummary` and
+`Lesson` gain `materials: tuple[str, ...]`, the kinds of material available
+(for example `reading`, `video`, `quiz`).
 
 Repository protocol:
 
@@ -142,6 +145,12 @@ list_journeys_for_track(track_id) -> list[Journey]   # unchanged, derived
 
 `SampleCurriculumRepository` indexes the new `courses` and `cohorts` fixtures
 and validates both foreign keys, like the existing levels.
+
+Visibility invariant: every `list_*` method returns only nodes whose subtree
+contains a usable lesson. A lesson is usable when it has Markdown, a source
+link, or a linked activity. `counts()` counts only nodes reachable from a
+visible cohort. A MySQL adapter must express this with `EXISTS` predicates and
+must not return unfiltered rows: the UI has no per-node empty messages.
 
 ## 9. UI
 

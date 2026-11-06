@@ -152,9 +152,9 @@ declared cohort/course assignment.
       `tracks_program_name_links` has 193 rows for 84 tracks and 5 programmes.
 - [ ] Are all four curriculum link tables populated for every track, or are
       there orphaned rows? This still needs live data.
-- [ ] A usable lesson may be video- or quiz-only with no Markdown. The lesson
-      generator still needs a Markdown source, so a future activities change
-      must disable generation or explain the missing source for those lessons.
+- [x] A usable lesson may be video- or quiz-only with no Markdown. The
+      generation panel now disables Generate and explains the missing source.
+      Quiz generation for those lessons remains P7.
 
 ---
 

@@ -113,11 +113,20 @@
       "content": "### Machine Learning\n\nMachine learning learns patterns from data."
     },
     {
+      "id": 1201,
+      "chapter_id": 120,
+      "name": "Video: ML Pipeline",
+      "slug": "video-ml-pipeline",
+      "position": 2,
+      "content": "",
+      "materials": ["video"]
+    },
+    {
       "id": 1202,
       "chapter_id": 120,
       "name": "Empty Lesson",
       "slug": "empty-lesson",
-      "position": 2,
+      "position": 3,
       "content": ""
     },
     {
@@ -140,6 +149,7 @@
   "journeys": [
     {"id": 9001, "name": "Data Science Pro", "lesson_ids": [1000, 1010]},
     {"id": 9002, "name": "Web Basics Journey", "lesson_ids": [2000]},
-    {"id": 9003, "name": "Empty Journey", "lesson_ids": []}
+    {"id": 9003, "name": "Empty Journey", "lesson_ids": []},
+    {"id": 9004, "name": "Hidden Lesson Journey", "lesson_ids": [1202]}
   ]
 }

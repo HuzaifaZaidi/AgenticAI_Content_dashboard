@@ -162,7 +162,8 @@ def test_empty_track_module_chapter_and_lesson_are_hidden(repo):
     assert [module.name for module in repo.list_modules(2)] == ["Web Basics"]
     assert [chapter.name for chapter in repo.list_chapters(20)] == ["HTML and CSS"]
     assert [lesson.name for lesson in repo.list_lessons(120)] == [
-        "What is Machine Learning?"
+        "What is Machine Learning?",
+        "Video: ML Pipeline",
     ]
 
 
@@ -188,11 +189,60 @@ def test_lesson_with_only_materials_is_visible():
                 "content": "",
                 "materials": [],
             },
+            {
+                "id": 3,
+                "chapter_id": 1,
+                "name": "Whitespace Lesson",
+                "content": "   ",
+                "materials": [],
+            },
         ],
         "journeys": [],
     }
     repo = SampleCurriculumRepository(data)
     assert [lesson.name for lesson in repo.list_lessons(1)] == ["Video Lesson"]
+
+
+def test_journeys_linked_only_to_hidden_lessons_are_absent(repo):
+    assert "Hidden Lesson Journey" not in [
+        journey.name for journey in repo.list_journeys_for_track(3)
+    ]
+
+
+def test_counts_exclude_courses_without_a_cohort():
+    data = {
+        "courses": [
+            {"id": 1, "name": "Reachable"},
+            {"id": 2, "name": "Orphan"},
+        ],
+        "cohorts": [{"id": "c1", "name": "Cohort", "course_id": 1}],
+        "tracks": [
+            {"id": 1, "course_id": 1, "name": "Reachable Track"},
+            {"id": 2, "course_id": 2, "name": "Orphan Track"},
+        ],
+        "modules": [
+            {"id": 1, "track_id": 1, "name": "Reachable Module"},
+            {"id": 2, "track_id": 2, "name": "Orphan Module"},
+        ],
+        "chapters": [
+            {"id": 1, "module_id": 1, "name": "Reachable Chapter"},
+            {"id": 2, "module_id": 2, "name": "Orphan Chapter"},
+        ],
+        "lessons": [
+            {"id": 1, "chapter_id": 1, "name": "Reachable Lesson", "content": "text"},
+            {"id": 2, "chapter_id": 2, "name": "Orphan Lesson", "content": "text"},
+        ],
+        "journeys": [],
+    }
+    counts = SampleCurriculumRepository(data).counts()
+    assert (
+        counts.cohorts,
+        counts.courses,
+        counts.tracks,
+        counts.modules,
+        counts.chapters,
+        counts.lessons,
+    ) == (1, 1, 1, 1, 1, 1)
 
 
 def test_track_with_missing_course_is_rejected():

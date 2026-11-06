@@ -168,6 +168,8 @@ def render_generation_panel(
         return
 
     lesson = path.lesson
+    source = service.get_lesson(lesson.id)
+    has_markdown = bool(source.content.strip())
     with st.container(border=True):
         st.markdown(f"**{lesson.name}**")
         st.caption(
@@ -198,14 +200,20 @@ def render_generation_panel(
         key="option_difficulty",
     )
     button_col.write("")
-    can_generate = provider is not None
+    can_generate = provider is not None and has_markdown
     clicked = button_col.button(
         "Generate Content",
         type="primary",
         disabled=not can_generate,
         key="generate_button",
     )
-    if not can_generate:
+    if not has_markdown:
+        kinds = ", ".join(lesson.materials) or "no materials"
+        st.caption(
+            f"This lesson has no Markdown source ({kinds}); "
+            "generation is unavailable."
+        )
+    elif provider is None:
         st.caption("Set DEEPSEEK_API_KEY in .env to enable generation.")
 
     if clicked:
@@ -216,7 +224,7 @@ def render_generation_panel(
                 try:
                     result = generate_lesson(
                         provider,
-                        service.get_lesson(lesson.id),
+                        source,
                         track_name=path.track.name,
                         module_name=path.module.name,
                         chapter_name=path.chapter.name,
@@ -233,11 +241,14 @@ def render_generation_panel(
         ["Lesson (Original)", "Generated HTML", "Generated Quiz"]
     )
 
-    content = service.get_lesson(lesson.id).content
+    content = source.content
     with original_tab:
-        st.markdown(content)
-        with st.expander("View Markdown source"):
-            st.code(content, language="markdown")
+        if has_markdown:
+            st.markdown(content)
+            with st.expander("View Markdown source"):
+                st.code(content, language="markdown")
+        else:
+            st.info("This lesson has no Markdown source.")
 
     with html_tab:
         generated = st.session_state.get("generated_lesson")
