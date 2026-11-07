@@ -263,6 +263,7 @@ Numbered so we can reference them later.
 | D-036 | 2026-11-07 | A global `Find a cohort (any course)` search selects the matching course and cohort automatically; changing the course filters the cohort list to that course | User requested bidirectional navigation: search a cohort -> fetch its course, or choose a course -> see all its cohorts. The finder searches assigned and unassigned cohorts |
 | D-037 | 2026-11-07 | The Cohort selector defaults to `— choose a cohort —`. Selecting a course never auto-selects its first cohort; the tree and generation panel stay empty until a cohort is chosen | The first cohort in a course is not necessarily the one the user wants, so auto-selecting it made the tree look wrong after a course switch. An explicit choice is safer. The finder still sets the cohort directly |
 | D-038 | 2026-11-07 | The Settings page edits only `DEEPSEEK_MODEL` and `DEEPSEEK_API_KEY`. Values are written to the local gitignored `.env`; the key is a password field and is never displayed. Saving updates the process environment and clears the provider cache; removing the key disables generation | The user asked for in-app model/key changes. Reusing `.env` preserves the existing configuration model and keeps secrets out of the repository. Never showing the key means a browser session cannot read it back; clearing the provider cache makes the change effective without restarting Streamlit |
+| D-039 | 2026-11-07 | Configuration precedence is environment variables, then Streamlit `st.secrets`, then the local `.env` (loaded into the environment first, so it wins locally). `APP_ENV=production` makes Settings read-only. Added `requirements.txt`, `runtime.txt`, and `DEPLOYMENT.md` for Streamlit Community Cloud | The deployed app cannot read the developer's `.env`; Streamlit Cloud exposes secrets through `st.secrets`. Read-only Settings prevents a shared deployment from changing the key and writing to an ephemeral container filesystem. The repository remains free of secrets |
 
 ---
 
@@ -497,6 +498,10 @@ purpose.
   page shows only `Configured` / `Not configured` and accepts a new key in a
   password field. It writes through `python-dotenv`, preserving unrelated
   `.env` values, and the key never enters logs or rendered output.
+- **Deployment secrets belong to the host, not the repository.** `.env` is a
+  local convenience; on Streamlit Community Cloud the values come from
+  `st.secrets`. Keep the repository public-safe by ignoring every secret file
+  and documenting only the variable names in `.env.example`.
 
 ---
 
@@ -514,6 +519,9 @@ purpose.
       group for 22 unmapped cohorts; global cohort finder; see D-034..D-036)
 - [x] P3e Settings page: DeepSeek model + API key in the local gitignored
       `.env`; key never displayed; provider cache cleared on save (D-038)
+- [x] P11 Streamlit Cloud deployment: `requirements.txt`, `runtime.txt`,
+      `st.secrets` fallback, production read-only Settings, `DEPLOYMENT.md`
+      (D-039)
 - [x] P4 Lesson view — dropped by user request (2026-11-07): lesson content
       is never rendered; activity links are shown in a table instead (D-026)
 - [x] P5 AI provider interface (31 tests total)

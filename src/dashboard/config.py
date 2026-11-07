@@ -28,6 +28,7 @@ class Settings:
     metabase_url: str | None = None
     metabase_api_key: str | None = field(default=None, repr=False)
     html_cdn_base_url: str = ""
+    app_env: str = "development"
 
     @property
     def has_api_key(self) -> bool:
@@ -49,16 +50,48 @@ def _timeout_from_env() -> float:
     return value if value > 0 else DEFAULT_TIMEOUT_SECONDS
 
 
+def _read_secrets() -> dict[str, object]:
+    """Read Streamlit Cloud secrets when the app runs there.
+
+    Accessing ``st.secrets`` outside a Streamlit runtime (tests, the MCP
+    server) raises or returns nothing; an empty mapping is the safe fallback.
+    """
+    try:
+        import streamlit as st
+
+        return dict(st.secrets)
+    except Exception:
+        return {}
+
+
+def _value(name: str, secrets: dict[str, object]) -> str:
+    """Environment first, then Streamlit secrets, then an empty string."""
+    value = os.getenv(name)
+    if value:
+        return value
+    secret = secrets.get(name)
+    return str(secret) if secret else ""
+
+
 def load_settings() -> Settings:
-    """Load settings from the environment, then .env if present."""
+    """Load settings from the environment, then Streamlit secrets.
+
+    A local ``.env`` is loaded into the environment first, so its values win.
+    On Streamlit Community Cloud there is no ``.env``; the secrets set in the
+    app dashboard are used instead.
+    """
     load_dotenv()
+    secrets = _read_secrets()
     return Settings(
-        deepseek_api_key=os.getenv("DEEPSEEK_API_KEY") or None,
-        deepseek_base_url=os.getenv("DEEPSEEK_BASE_URL") or DEFAULT_BASE_URL,
-        deepseek_model=os.getenv("DEEPSEEK_MODEL") or DEFAULT_MODEL,
-        sqlite_path=os.getenv("APP_DB_PATH") or DEFAULT_DB_PATH,
+        deepseek_api_key=_value("DEEPSEEK_API_KEY", secrets) or None,
+        deepseek_base_url=(
+            _value("DEEPSEEK_BASE_URL", secrets) or DEFAULT_BASE_URL
+        ),
+        deepseek_model=_value("DEEPSEEK_MODEL", secrets) or DEFAULT_MODEL,
+        sqlite_path=_value("APP_DB_PATH", secrets) or DEFAULT_DB_PATH,
         ai_timeout_seconds=_timeout_from_env(),
-        metabase_url=os.getenv("METABASE_URL") or None,
-        metabase_api_key=os.getenv("METABASE_API_KEY") or None,
-        html_cdn_base_url=os.getenv("HTML_CDN_BASE_URL") or "",
+        metabase_url=_value("METABASE_URL", secrets) or None,
+        metabase_api_key=_value("METABASE_API_KEY", secrets) or None,
+        html_cdn_base_url=_value("HTML_CDN_BASE_URL", secrets),
+        app_env=_value("APP_ENV", secrets) or "development",
     )

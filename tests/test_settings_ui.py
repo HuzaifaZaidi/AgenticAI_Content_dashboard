@@ -90,6 +90,22 @@ def test_clear_key_removes_it(tmp_path):
     assert any("Status: Not configured" in item.value for item in app.caption)
 
 
+def test_production_mode_hides_the_form(tmp_path, monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+
+    _, app = make_app(
+        tmp_path,
+        'DEEPSEEK_MODEL="deepseek-flash"\nDEEPSEEK_API_KEY="sk-old-test"\n',
+    )
+
+    assert not app.exception
+    assert "settings_model" not in [widget.key for widget in app.text_input]
+    assert any(
+        "Editing is disabled in production" in item.value
+        for item in app.info
+    )
+
+
 def test_rejects_a_new_key_and_clear_together(tmp_path):
     env, app = make_app(
         tmp_path,

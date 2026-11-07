@@ -48,6 +48,14 @@ def render_settings(
         st.caption(f"Current model: {settings.deepseek_model}")
         st.caption(f"Base URL: {settings.deepseek_base_url}")
 
+    if settings.app_env == "production":
+        st.info(
+            "Editing is disabled in production. Set DEEPSEEK_API_KEY and "
+            "DEEPSEEK_MODEL in the Streamlit Cloud secrets, then reboot the "
+            "app."
+        )
+        return
+
     with st.form("deepseek_settings"):
         model = st.text_input(
             "DeepSeek model",
