@@ -255,6 +255,18 @@ def test_history_page_starts_empty():
     assert any("No generations yet" in message.value for message in app.info)
 
 
+def test_settings_page_renders_deepseek_fields():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+
+    app.sidebar.radio(key="nav").set_value("Settings").run()
+
+    assert not app.exception
+    assert any("Settings" in item.value for item in app.subheader)
+    keys = [widget.key for widget in app.text_input]
+    assert "settings_model" in keys
+    assert "settings_api_key" in keys
+
+
 def test_unique_track_names_stay_friendly():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
     app = choose_cohort(app)

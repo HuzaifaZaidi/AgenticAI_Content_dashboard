@@ -262,6 +262,7 @@ Numbered so we can reference them later.
 | D-035 | 2026-11-07 | Cohorts with no reachable curriculum (no journey -> content link to a content with linked tracks) appear under `Cohorts without a verified curriculum`. Selecting one shows an explanation and no tree. No fallback is derived from `master_track_name` or guessed | The user wants every cohort visible. The 22 unmapped cohorts cannot be placed under a course without inventing a relationship. The message names the actual test: reachability to a course with linked tracks, not merely the presence of a journey link (a link to a trackless content is also unreachable) |
 | D-036 | 2026-11-07 | A global `Find a cohort (any course)` search selects the matching course and cohort automatically; changing the course filters the cohort list to that course | User requested bidirectional navigation: search a cohort -> fetch its course, or choose a course -> see all its cohorts. The finder searches assigned and unassigned cohorts |
 | D-037 | 2026-11-07 | The Cohort selector defaults to `— choose a cohort —`. Selecting a course never auto-selects its first cohort; the tree and generation panel stay empty until a cohort is chosen | The first cohort in a course is not necessarily the one the user wants, so auto-selecting it made the tree look wrong after a course switch. An explicit choice is safer. The finder still sets the cohort directly |
+| D-038 | 2026-11-07 | The Settings page edits only `DEEPSEEK_MODEL` and `DEEPSEEK_API_KEY`. Values are written to the local gitignored `.env`; the key is a password field and is never displayed. Saving updates the process environment and clears the provider cache; removing the key disables generation | The user asked for in-app model/key changes. Reusing `.env` preserves the existing configuration model and keeps secrets out of the repository. Never showing the key means a browser session cannot read it back; clearing the provider cache makes the change effective without restarting Streamlit |
 
 ---
 
@@ -492,6 +493,10 @@ purpose.
   showing `Cohort Novelty`, which belongs to courses #3 and #9). Keying the
   cohort widget by course id (`filter_cohort_<id>`) forces a fresh widget and
   the placeholder on every course change.
+- **Do not make secrets readable just to make them editable.** The Settings
+  page shows only `Configured` / `Not configured` and accepts a new key in a
+  password field. It writes through `python-dotenv`, preserving unrelated
+  `.env` values, and the key never enters logs or rendered output.
 
 ---
 
@@ -507,6 +512,8 @@ purpose.
       marked as leaves; see D-032 and D-033)
 - [x] P3d Complete cohort coverage (both journey-content tables; unassigned
       group for 22 unmapped cohorts; global cohort finder; see D-034..D-036)
+- [x] P3e Settings page: DeepSeek model + API key in the local gitignored
+      `.env`; key never displayed; provider cache cleared on save (D-038)
 - [x] P4 Lesson view — dropped by user request (2026-11-07): lesson content
       is never rendered; activity links are shown in a table instead (D-026)
 - [x] P5 AI provider interface (31 tests total)

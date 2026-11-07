@@ -9,6 +9,7 @@ from dashboard.services.explorer import ExplorerService
 from dashboard.storage.db import GenerationStore
 from dashboard.ui.curriculum import render_curriculum
 from dashboard.ui.history import render_history
+from dashboard.ui.settings import render_settings
 
 DATA_PATH = Path(__file__).parent / "data" / "sample_curriculum.json"
 
@@ -76,4 +77,4 @@ if nav == "Curriculum":
 elif nav == "Generation History":
     render_history(get_store())
 else:
-    st.info("Model and export settings will be configured here later.")
+    render_settings(on_saved=get_provider.clear)
