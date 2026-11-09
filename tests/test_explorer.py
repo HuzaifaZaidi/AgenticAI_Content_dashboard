@@ -131,7 +131,7 @@ def test_app_starts_with_a_cohort_placeholder():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
     assert not app.exception
-    assert app.title[0].value == "Program Internal Dashboard"
+    assert app.title[0].value == "Alma Content Studio"
     assert app.sidebar.radio(key="nav").value == "Curriculum"
     assert (
         app.selectbox(key="filter_course").value.name
@@ -265,6 +265,39 @@ def test_settings_page_renders_deepseek_fields():
     keys = [widget.key for widget in app.text_input]
     assert "settings_model" in keys
     assert "settings_api_key" in keys
+
+
+def test_generation_without_a_key_asks_for_one():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_1_10").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
+    app.button(key="tree_lesson_1_10_101_1010").click().run()
+
+    assert any(
+        "Set your DeepSeek API key in Settings" in item.value
+        for item in app.warning
+    )
+    assert app.button(key="generate_button").disabled is True
+
+
+def test_session_key_enables_generation():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app.session_state["user_deepseek_api_key"] = "sk-test-only"
+    app.run()
+
+    app = choose_cohort(app)
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_1_10").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
+    app.button(key="tree_lesson_1_10_101_1010").click().run()
+
+    assert not any(
+        "Set your DeepSeek API key in Settings" in item.value
+        for item in app.warning
+    )
+    assert app.button(key="generate_button").disabled is False
 
 
 def test_unique_track_names_stay_friendly():

@@ -1,3 +1,3 @@
-"""Program Internal Dashboard package."""
+"""Alma Content Studio package."""
 
 __version__ = "0.1.0"

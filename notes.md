@@ -1,4 +1,7 @@
-# Project Notes — Program Internal Dashboard (Strapi)
+# Project Notes — Alma Content Studio (Strapi)
+
+Renamed from Program Internal Dashboard on 2026-11-09. The Python package
+remains `program-dashboard`; the app name is UI-only.
 
 Project 4: an AI-powered internal dashboard for the AlmaBetter program team.
 Goal: explore curriculum, understand student journeys, generate and review
@@ -262,8 +265,9 @@ Numbered so we can reference them later.
 | D-035 | 2026-11-07 | Cohorts with no reachable curriculum (no journey -> content link to a content with linked tracks) appear under `Cohorts without a verified curriculum`. Selecting one shows an explanation and no tree. No fallback is derived from `master_track_name` or guessed | The user wants every cohort visible. The 22 unmapped cohorts cannot be placed under a course without inventing a relationship. The message names the actual test: reachability to a course with linked tracks, not merely the presence of a journey link (a link to a trackless content is also unreachable) |
 | D-036 | 2026-11-07 | A global `Find a cohort (any course)` search selects the matching course and cohort automatically; changing the course filters the cohort list to that course | User requested bidirectional navigation: search a cohort -> fetch its course, or choose a course -> see all its cohorts. The finder searches assigned and unassigned cohorts |
 | D-037 | 2026-11-07 | The Cohort selector defaults to `— choose a cohort —`. Selecting a course never auto-selects its first cohort; the tree and generation panel stay empty until a cohort is chosen | The first cohort in a course is not necessarily the one the user wants, so auto-selecting it made the tree look wrong after a course switch. An explicit choice is safer. The finder still sets the cohort directly |
-| D-038 | 2026-11-07 | The Settings page edits only `DEEPSEEK_MODEL` and `DEEPSEEK_API_KEY`. Values are written to the local gitignored `.env`; the key is a password field and is never displayed. Saving updates the process environment and clears the provider cache; removing the key disables generation | The user asked for in-app model/key changes. Reusing `.env` preserves the existing configuration model and keeps secrets out of the repository. Never showing the key means a browser session cannot read it back; clearing the provider cache makes the change effective without restarting Streamlit |
-| D-039 | 2026-11-07 | Configuration precedence is environment variables, then Streamlit `st.secrets`, then the local `.env` (loaded into the environment first, so it wins locally). `APP_ENV=production` makes Settings read-only. Added `requirements.txt`, `runtime.txt`, and `DEPLOYMENT.md` for Streamlit Community Cloud | The deployed app cannot read the developer's `.env`; Streamlit Cloud exposes secrets through `st.secrets`. Read-only Settings prevents a shared deployment from changing the key and writing to an ephemeral container filesystem. The repository remains free of secrets |
+| D-038 | 2026-11-07 | (Superseded by D-040) The Settings page briefly wrote the model and API key to the local gitignored `.env` | The first version kept configuration in `.env`, but a shared deployment must not store one user's key in a shared file; D-040 replaces it with per-session state |
+| D-039 | 2026-11-07 | (Amended by D-040) Non-secret app configuration uses environment variables, then `st.secrets`, then `.env`. Added `requirements.txt`, `runtime.txt`, and `DEPLOYMENT.md` for Streamlit Community Cloud | The deployed app cannot read the developer's `.env`; Cloud secrets supply model and Metabase defaults. The DeepSeek key is no longer read from any server-side source |
+| D-040 | 2026-11-09 | The DeepSeek API key is entered per browser session in Settings. No server-side key is read from env, `st.secrets`, or `.env`; the provider is not cached; Settings is editable in production. The app is renamed Alma Content Studio | The owner does not want their key used by other users of a public Cloud app. Session state is scoped to one browser session and cannot leak across users; a cached provider would be shared globally. Users supply their own keys, which are never written to disk |
 
 ---
 
@@ -502,6 +506,14 @@ purpose.
   local convenience; on Streamlit Community Cloud the values come from
   `st.secrets`. Keep the repository public-safe by ignoring every secret file
   and documenting only the variable names in `.env.example`.
+- **Do not make the owner's key the default for public users.** Each user
+  should bring their own DeepSeek key. The app no longer reads a server-side
+  key from env, secrets, or `.env`; the key is entered in Settings and kept in
+  session state only.
+- **Never cache a provider built from a user's key.** `st.cache_resource` is
+  shared across browser sessions, so a cached provider would let one user's
+  key serve another. Build the provider per session; keep only data caches
+  (repository, store) global.
 
 ---
 
@@ -517,11 +529,11 @@ purpose.
       marked as leaves; see D-032 and D-033)
 - [x] P3d Complete cohort coverage (both journey-content tables; unassigned
       group for 22 unmapped cohorts; global cohort finder; see D-034..D-036)
-- [x] P3e Settings page: DeepSeek model + API key in the local gitignored
-      `.env`; key never displayed; provider cache cleared on save (D-038)
+- [x] P3e Settings page: per-session DeepSeek model + API key; key never
+      displayed or written to disk; provider created per session (D-040)
 - [x] P11 Streamlit Cloud deployment: `requirements.txt`, `runtime.txt`,
-      `st.secrets` fallback, production read-only Settings, `DEPLOYMENT.md`
-      (D-039)
+      `st.secrets` for non-secret defaults, per-user key Settings,
+      `DEPLOYMENT.md` (D-039/D-040)
 - [x] P4 Lesson view — dropped by user request (2026-11-07): lesson content
       is never rendered; activity links are shown in a table instead (D-026)
 - [x] P5 AI provider interface (31 tests total)

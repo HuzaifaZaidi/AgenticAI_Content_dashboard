@@ -332,6 +332,12 @@ def render_generation_panel(
 ) -> None:
     st.subheader("Generate Content for Lesson")
 
+    if provider is None:
+        st.warning(
+            "Set your DeepSeek API key in Settings before generating. "
+            "Your key is used only for your session."
+        )
+
     if path is None:
         st.info("Select a lesson from the tree.")
         return
@@ -379,9 +385,6 @@ def render_generation_panel(
         disabled=not can_generate,
         key="generate_button",
     )
-    if provider is None:
-        st.caption("Set DEEPSEEK_API_KEY in .env to enable generation.")
-
     if clicked:
         if not generate_html and not generate_quiz_selected:
             st.info("Select HTML, quiz, or both.")

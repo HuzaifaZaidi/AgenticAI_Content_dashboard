@@ -2,10 +2,10 @@
 
 ## Project
 
-Project 4: Program Internal Dashboard for AlmaBetter. An internal tool to
-explore the existing curriculum, understand student journeys, and generate
-reviewable HTML lessons and MCQ quizzes using DeepSeek. Source data is
-read-only. Nothing is published back to Strapi.
+Project 4: Alma Content Studio (formerly Program Internal Dashboard) for
+AlmaBetter. An internal tool to explore the existing curriculum, understand
+student journeys, and generate reviewable HTML lessons and MCQ quizzes using
+DeepSeek. Source data is read-only. Nothing is published back to Strapi.
 
 Current phase: Phase 3 (build). Design and plan are in `docs/superpowers/`.
 See `notes.md` for decisions, verified facts, and open questions. Update it

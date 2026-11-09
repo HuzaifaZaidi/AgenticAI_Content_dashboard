@@ -20,7 +20,6 @@ DEFAULT_TIMEOUT_SECONDS = 60.0
 
 @dataclass(frozen=True)
 class Settings:
-    deepseek_api_key: str | None = field(default=None, repr=False)
     deepseek_base_url: str = DEFAULT_BASE_URL
     deepseek_model: str = DEFAULT_MODEL
     sqlite_path: str = DEFAULT_DB_PATH
@@ -28,11 +27,6 @@ class Settings:
     metabase_url: str | None = None
     metabase_api_key: str | None = field(default=None, repr=False)
     html_cdn_base_url: str = ""
-    app_env: str = "development"
-
-    @property
-    def has_api_key(self) -> bool:
-        return bool(self.deepseek_api_key)
 
     @property
     def has_metabase(self) -> bool:
@@ -83,7 +77,6 @@ def load_settings() -> Settings:
     load_dotenv()
     secrets = _read_secrets()
     return Settings(
-        deepseek_api_key=_value("DEEPSEEK_API_KEY", secrets) or None,
         deepseek_base_url=(
             _value("DEEPSEEK_BASE_URL", secrets) or DEFAULT_BASE_URL
         ),
@@ -93,5 +86,4 @@ def load_settings() -> Settings:
         metabase_url=_value("METABASE_URL", secrets) or None,
         metabase_api_key=_value("METABASE_API_KEY", secrets) or None,
         html_cdn_base_url=_value("HTML_CDN_BASE_URL", secrets),
-        app_env=_value("APP_ENV", secrets) or "development",
     )

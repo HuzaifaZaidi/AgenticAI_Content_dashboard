@@ -1,79 +1,83 @@
-"""Settings page: change the DeepSeek model and API key.
+"""Settings page: per-session DeepSeek model and API key.
 
-The key is written to the local, gitignored .env file. It is never rendered,
-logged, or committed. Only the model and key are editable; the data source and
-history path remain environment configuration.
+The key lives only in Streamlit session state. It is not written to disk, not
+committed, not shared with other users, and never displayed. Each visitor
+supplies their own key.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from pathlib import Path
+import re
 
 import streamlit as st
 
 from dashboard.config import load_settings
-from dashboard.services.settings_store import save_deepseek_settings
 
+USER_API_KEY = "user_deepseek_api_key"
+USER_MODEL = "user_deepseek_model"
 SAVED_KEY = "settings_saved"
+CLEAR_INPUTS_KEY = "settings_clear_inputs"
+
+_MODEL_PATTERN = re.compile(r"[A-Za-z0-9._:/@-]+")
 
 
-def render_settings(
-    *,
-    on_saved: Callable[[], None] | None = None,
-    dotenv_path: str | Path | None = None,
-) -> None:
+def render_settings() -> None:
     st.subheader("Settings")
 
+    # Clear the secret input before the widget is instantiated on the next run.
+    if st.session_state.pop(CLEAR_INPUTS_KEY, False):
+        st.session_state.pop("settings_api_key", None)
+        st.session_state.pop("settings_clear_key", None)
+
     if st.session_state.pop(SAVED_KEY, False):
-        st.success("Settings saved. New generations will use them.")
+        st.success("Settings saved for this session.")
 
     settings = load_settings()
+    session_key = st.session_state.get(USER_API_KEY)
+    model = st.session_state.get(USER_MODEL) or settings.deepseek_model
+
     st.caption(
-        "The API key is stored in the local, gitignored .env file. "
-        "It is never displayed or committed."
+        "Your DeepSeek API key is used only in this browser session. It is "
+        "never stored in the repository, saved to disk, or shared with other "
+        "users."
     )
 
     key_col, model_col = st.columns(2)
     with key_col, st.container(border=True):
         st.markdown("**DeepSeek API key**")
         st.caption(
-            "Status: Configured"
-            if settings.has_api_key
+            "Status: Configured for this session"
+            if session_key
             else "Status: Not configured"
         )
-        st.caption("Leave the new-key field blank to keep the current key.")
+        if not session_key:
+            st.warning("Set your DeepSeek API key below before generating.")
     with model_col, st.container(border=True):
         st.markdown("**DeepSeek model**")
-        st.caption(f"Current model: {settings.deepseek_model}")
+        st.caption(f"Current model: {model}")
         st.caption(f"Base URL: {settings.deepseek_base_url}")
 
-    if settings.app_env == "production":
-        st.info(
-            "Editing is disabled in production. Set DEEPSEEK_API_KEY and "
-            "DEEPSEEK_MODEL in the Streamlit Cloud secrets, then reboot the "
-            "app."
-        )
-        return
-
     with st.form("deepseek_settings"):
-        model = st.text_input(
+        model_input = st.text_input(
             "DeepSeek model",
-            value=settings.deepseek_model,
+            value=model,
             key="settings_model",
         )
         api_key = st.text_input(
-            "New API key",
+            "DeepSeek API key",
             value="",
             type="password",
             key="settings_api_key",
-            placeholder="Leave blank to keep the current key",
+            placeholder=(
+                "Leave blank to keep the current session key"
+                if session_key
+                else "Enter your DeepSeek API key"
+            ),
         )
         clear_key = st.checkbox(
-            "Remove the stored API key",
+            "Remove the key from this session",
             value=False,
             key="settings_clear_key",
-            help="Generation will be disabled until a new key is saved.",
         )
         submitted = st.form_submit_button(
             "Save settings",
@@ -82,20 +86,30 @@ def render_settings(
         )
 
     if submitted:
-        if clear_key and api_key.strip():
+        model_value = (model_input or "").strip()
+        key_value = (api_key or "").strip()
+
+        if not _MODEL_PATTERN.fullmatch(model_value):
+            st.error(
+                "Model must be a non-empty name without spaces or line breaks."
+            )
+            return
+        if clear_key and key_value:
             st.error("Choose either a new key or removal, not both.")
             return
-        try:
-            save_deepseek_settings(
-                model=model,
-                api_key=api_key,
-                clear_api_key=clear_key,
-                dotenv_path=dotenv_path,
-            )
-        except ValueError as exc:
-            st.error(str(exc))
-        else:
-            if on_saved is not None:
-                on_saved()
-            st.session_state[SAVED_KEY] = True
-            st.rerun()
+        if key_value and (
+            "\n" in key_value
+            or "\r" in key_value
+            or any(character.isspace() for character in key_value)
+        ):
+            st.error("API key must not contain spaces or line breaks.")
+            return
+
+        st.session_state[USER_MODEL] = model_value
+        if clear_key:
+            st.session_state.pop(USER_API_KEY, None)
+        elif key_value:
+            st.session_state[USER_API_KEY] = key_value
+        st.session_state[SAVED_KEY] = True
+        st.session_state[CLEAR_INPUTS_KEY] = True
+        st.rerun()

@@ -1,121 +1,103 @@
-from pathlib import Path
-
 import pytest
 from streamlit.testing.v1 import AppTest
 
 
 @pytest.fixture(autouse=True)
-def settings_env(monkeypatch):
+def isolated(monkeypatch):
     monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-flash")
-    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-old-test")
-    monkeypatch.setenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com")
-    # Keep the tests off the developer's real .env.
-    monkeypatch.setattr("dashboard.config.load_dotenv", lambda *args, **kwargs: None)
+    # Keep the tests off the developer's real .env and secrets.
+    monkeypatch.setattr(
+        "dashboard.config.load_dotenv", lambda *args, **kwargs: None
+    )
+    monkeypatch.setattr("dashboard.config._read_secrets", lambda: {})
 
 
-def make_app(tmp_path: Path, env_text: str):
-    env = tmp_path / ".env"
-    env.write_text(env_text, encoding="utf-8")
-
-    def app_fn(dotenv_path):
+def make_app():
+    def app_fn():
         from dashboard.ui.settings import render_settings
 
-        render_settings(dotenv_path=dotenv_path)
+        render_settings()
 
-    app = AppTest.from_function(
-        app_fn, default_timeout=15, args=(str(env),)
-    ).run()
-    return env, app
+    return AppTest.from_function(app_fn, default_timeout=15).run()
 
 
-def test_settings_page_shows_configuration_status(tmp_path):
-    _, app = make_app(
-        tmp_path,
-        'DEEPSEEK_MODEL="deepseek-flash"\nDEEPSEEK_API_KEY="sk-old-test"\n',
-    )
+def test_settings_page_starts_unconfigured():
+    app = make_app()
 
     assert not app.exception
-    assert any("Status: Configured" in item.value for item in app.caption)
+    assert any("Status: Not configured" in item.value for item in app.caption)
+    assert any(
+        "Set your DeepSeek API key" in item.value for item in app.warning
+    )
     assert app.text_input(key="settings_model").value == "deepseek-flash"
     assert app.text_input(key="settings_api_key").value == ""
 
 
-def test_save_writes_model_and_key(tmp_path):
-    env, app = make_app(
-        tmp_path,
-        'DEEPSEEK_MODEL="old-model"\n'
-        'DEEPSEEK_API_KEY="sk-old-test"\n'
-        "KEEP_ME=yes\n",
-    )
+def test_save_stores_key_and_model_in_session():
+    app = make_app()
 
     app.text_input(key="settings_model").set_value("deepseek-chat")
     app.text_input(key="settings_api_key").set_value("sk-new-test")
     app.button(key="settings_save").click().run()
 
     assert not app.exception
-    text = env.read_text(encoding="utf-8")
-    assert "deepseek-chat" in text
-    assert "sk-new-test" in text
-    assert "KEEP_ME=yes" in text
+    assert any(
+        "Status: Configured for this session" in item.value
+        for item in app.caption
+    )
+    assert any("Current model: deepseek-chat" in item.value for item in app.caption)
     assert any("Settings saved" in item.value for item in app.success)
 
 
-def test_blank_key_keeps_the_existing_key(tmp_path):
-    env, app = make_app(
-        tmp_path,
-        'DEEPSEEK_MODEL="old-model"\nDEEPSEEK_API_KEY="sk-old-test"\n',
-    )
+def test_blank_key_keeps_the_session_key():
+    app = make_app()
 
-    app.text_input(key="settings_model").set_value("deepseek-flash")
+    app.text_input(key="settings_api_key").set_value("sk-old-test")
     app.button(key="settings_save").click().run()
 
-    assert not app.exception
-    text = env.read_text(encoding="utf-8")
-    assert "sk-old-test" in text
-    assert "deepseek-flash" in text
+    app.text_input(key="settings_model").set_value("deepseek-chat")
+    app.button(key="settings_save").click().run()
 
-
-def test_clear_key_removes_it(tmp_path):
-    env, app = make_app(
-        tmp_path,
-        'DEEPSEEK_MODEL="old-model"\nDEEPSEEK_API_KEY="sk-old-test"\n',
+    assert any(
+        "Status: Configured for this session" in item.value
+        for item in app.caption
     )
+    assert any("Current model: deepseek-chat" in item.value for item in app.caption)
+
+
+def test_remove_key_clears_the_session_key():
+    app = make_app()
+
+    app.text_input(key="settings_api_key").set_value("sk-old-test")
+    app.button(key="settings_save").click().run()
 
     app.checkbox(key="settings_clear_key").set_value(True)
     app.button(key="settings_save").click().run()
 
     assert not app.exception
-    text = env.read_text(encoding="utf-8")
-    assert "DEEPSEEK_API_KEY" not in text
     assert any("Status: Not configured" in item.value for item in app.caption)
-
-
-def test_production_mode_hides_the_form(tmp_path, monkeypatch):
-    monkeypatch.setenv("APP_ENV", "production")
-
-    _, app = make_app(
-        tmp_path,
-        'DEEPSEEK_MODEL="deepseek-flash"\nDEEPSEEK_API_KEY="sk-old-test"\n',
+    assert any(
+        "Set your DeepSeek API key" in item.value for item in app.warning
     )
+
+
+def test_production_setting_does_not_hide_the_form(monkeypatch):
+    monkeypatch.setenv("APP_ENV", "production")
+    app = make_app()
 
     assert not app.exception
-    assert "settings_model" not in [widget.key for widget in app.text_input]
-    assert any(
-        "Editing is disabled in production" in item.value
-        for item in app.info
-    )
+    keys = [widget.key for widget in app.text_input]
+    assert "settings_model" in keys
+    assert "settings_api_key" in keys
 
 
-def test_rejects_a_new_key_and_clear_together(tmp_path):
-    env, app = make_app(
-        tmp_path,
-        'DEEPSEEK_MODEL="old-model"\nDEEPSEEK_API_KEY="sk-old-test"\n',
-    )
+def test_rejects_a_new_key_and_clear_together():
+    app = make_app()
 
     app.checkbox(key="settings_clear_key").set_value(True)
     app.text_input(key="settings_api_key").set_value("sk-new-test")
     app.button(key="settings_save").click().run()
 
-    assert any("either a new key or removal" in item.value for item in app.error)
-    text = env.read_text(encoding="utf-8")
-    assert "sk-old-test" in text
+    assert any(
+        "either a new key or removal" in item.value for item in app.error
+    )

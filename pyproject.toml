@@ -1,7 +1,7 @@
 [project]
 name = "program-dashboard"
 version = "0.1.0"
-description = "Internal dashboard for exploring AlmaBetter curriculum and generating lessons and quizzes"
+description = "Alma Content Studio: internal dashboard for exploring AlmaBetter curriculum and generating lessons and quizzes"
 requires-python = ">=3.12"
 dependencies = [
     "streamlit>=1.40",

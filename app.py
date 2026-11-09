@@ -15,7 +15,11 @@ from dashboard.services.explorer import ExplorerService
 from dashboard.storage.db import GenerationStore
 from dashboard.ui.curriculum import render_curriculum
 from dashboard.ui.history import render_history
-from dashboard.ui.settings import render_settings
+from dashboard.ui.settings import (
+    USER_API_KEY,
+    USER_MODEL,
+    render_settings,
+)
 
 DATA_PATH = Path(__file__).parent / "data" / "sample_curriculum.json"
 
@@ -32,27 +36,32 @@ def get_store() -> GenerationStore:
     return GenerationStore(load_settings().sqlite_path)
 
 
-@st.cache_resource
 def get_provider() -> DeepSeekProvider | None:
-    settings = load_settings()
-    if not settings.has_api_key:
+    """Build a provider for the current session only.
+
+    Deliberately not cached: ``st.cache_resource`` is shared across browser
+    sessions, and one user's API key must never be reused by another.
+    """
+    api_key = st.session_state.get(USER_API_KEY)
+    if not api_key:
         return None
+    settings = load_settings()
     return DeepSeekProvider(
-        api_key=settings.deepseek_api_key,
+        api_key=api_key,
         base_url=settings.deepseek_base_url,
-        model=settings.deepseek_model,
+        model=st.session_state.get(USER_MODEL) or settings.deepseek_model,
         timeout_seconds=settings.ai_timeout_seconds,
     )
 
 
-st.set_page_config(page_title="Program Internal Dashboard", layout="wide")
+st.set_page_config(page_title="Alma Content Studio", layout="wide")
 
 choice = get_repository()
 service = ExplorerService(choice.repository)
 counts = service.counts()
 
 with st.sidebar:
-    st.markdown("## Program Dashboard")
+    st.markdown("## Alma Content Studio")
     nav = st.radio("Navigation", NAV_ITEMS, key="nav", label_visibility="collapsed")
     st.caption(
         "Data: LIVE Metabase" if choice.source == "live" else "Data: SAMPLE (synthetic)"
@@ -61,7 +70,7 @@ with st.sidebar:
         get_repository.clear()
         st.rerun()
 
-st.title("Program Internal Dashboard")
+st.title("Alma Content Studio")
 st.caption(
     "Explore the curriculum and generate HTML lesson material and MCQ quizzes "
     "for any lesson, on demand."
@@ -83,4 +92,4 @@ if nav == "Curriculum":
 elif nav == "Generation History":
     render_history(get_store())
 else:
-    render_settings(on_saved=get_provider.clear)
+    render_settings()
