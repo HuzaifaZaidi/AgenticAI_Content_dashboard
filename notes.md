@@ -268,6 +268,7 @@ Numbered so we can reference them later.
 | D-038 | 2026-11-07 | (Superseded by D-040) The Settings page briefly wrote the model and API key to the local gitignored `.env` | The first version kept configuration in `.env`, but a shared deployment must not store one user's key in a shared file; D-040 replaces it with per-session state |
 | D-039 | 2026-11-07 | (Amended by D-040) Non-secret app configuration uses environment variables, then `st.secrets`, then `.env`. Added `requirements.txt`, `runtime.txt`, and `DEPLOYMENT.md` for Streamlit Community Cloud | The deployed app cannot read the developer's `.env`; Cloud secrets supply model and Metabase defaults. The DeepSeek key is no longer read from any server-side source |
 | D-040 | 2026-11-09 | The DeepSeek API key is entered per browser session in Settings. No server-side key is read from env, `st.secrets`, or `.env`; the provider is not cached; Settings is editable in production. The app is renamed Alma Content Studio | The owner does not want their key used by other users of a public Cloud app. Session state is scoped to one browser session and cannot leak across users; a cached provider would be shared globally. Users supply their own keys, which are never written to disk |
+| D-041 | 2026-11-09 | Quiz question count keeps the 5/8/10 presets and adds a Custom number input capped at 1–20. The chosen count is passed to the exact-count validator | Users need counts outside the presets; the validator still enforces the exact count, and the cap keeps output size and cost sane |
 
 ---
 
@@ -538,7 +539,8 @@ purpose.
       is never rendered; activity links are shown in a table instead (D-026)
 - [x] P5 AI provider interface (31 tests total)
 - [x] P6 Lesson generator: first live call 337 in / 1,977 out tokens, about $0.0025
-- [x] P7 Quiz generator: live call 375 in / 747 out tokens for 3 questions
+- [x] P7 Quiz generator: live call 375 in / 747 out tokens for 3 questions;
+      presets 5/8/10 plus a custom 1–20 question count (D-041)
 - [x] P8 Export (HTML + TMC Excel, 129 tests total)
 - [ ] P9 Persistence: SQLite history done; approval removed by request; edit and read-only MCP pending
 - [ ] P10 Evaluation harness

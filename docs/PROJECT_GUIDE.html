@@ -364,7 +364,7 @@
     </p>
     <div class="chips">
       <span class="chip">Status: built, tested, prepared for Streamlit Cloud</span>
-      <span class="chip">221 tests passing</span>
+      <span class="chip">223 tests passing</span>
       <span class="chip">Live snapshot: 674 cohort records · 15 courses</span>
       <span class="chip">Python 3.12 · Streamlit · DeepSeek · Metabase</span>
     </div>
@@ -869,7 +869,7 @@ course_contents</code></pre>
       <ol>
         <li>Read the versioned prompt from <code>prompts/quiz_v3.md</code>.</li>
         <li>Use the resolved source text, capped at <strong>40,000 characters</strong>.</li>
-        <li>Ask for exactly the requested number of questions (5, 8, or 10) and a difficulty.</li>
+        <li>Ask for exactly the requested number of questions (5, 8, 10, or a custom 1–20) and a difficulty.</li>
         <li>Validate: four genuinely distinct options, one 0-based correct index, both explanations, a difficulty of easy/medium/hard.</li>
         <li>Reject document-referential questions with regex checks (for example “according to the lesson” or “in this session”).</li>
         <li>Shuffle options deterministically per question, remapping <code>correct_index</code>.</li>
@@ -965,7 +965,7 @@ course_contents</code></pre>
             <tr><td>Metabase request timeout</td><td>60 seconds</td><td>The app passes 60 s to the client; a slow snapshot fails honestly at startup.</td></tr>
             <tr><td>Retries</td><td>1</td><td>One corrective retry with the validation reason; then surface the failure.</td></tr>
             <tr><td>Temperature</td><td>0.2</td><td>Less variation; the output shape is already constrained by JSON mode and schema.</td></tr>
-            <tr><td>Quiz count</td><td>5, 8, or 10</td><td>UI choices; default 8; the validator checks the exact count.</td></tr>
+            <tr><td>Quiz count</td><td>5, 8, 10, or custom 1–20</td><td>Presets plus a custom number input; default 8; the validator checks the exact count.</td></tr>
             <tr><td>Output length</td><td>No <code>max_tokens</code></td><td>Shape is controlled by the prompt and schema. A hard output cap is a sensible future addition.</td></tr>
           </tbody>
         </table>
@@ -1147,7 +1147,7 @@ HTML_CDN_BASE_URL = ""</code></pre>
       <p class="lead">
         The project uses test-driven development: a failing test first, then the
         smallest implementation, then the full suite. The current suite has
-        <strong>221 passing tests</strong>.
+        <strong>223 passing tests</strong>.
       </p>
       <div class="table-wrap">
         <table>
@@ -1552,6 +1552,7 @@ HTML_CDN_BASE_URL = ""</code></pre>
             <tr><td>D-038</td><td>(Superseded by D-040) Settings briefly wrote the model and key to the local <code>.env</code>.</td><td>A shared deployment must not store one user's key in a shared file.</td></tr>
             <tr><td>D-039</td><td>(Amended by D-040) Non-secret settings use environment → <code>st.secrets</code> → <code>.env</code>; Cloud files added.</td><td>The deployed app cannot read a local <code>.env</code>; Cloud secrets supply model and Metabase defaults.</td></tr>
             <tr><td>D-040</td><td>The DeepSeek key is per browser session, entered in Settings; no server-side key; provider not cached; Settings editable in production; app renamed Alma Content Studio.</td><td>The owner does not want their key used by other users. Session state cannot leak across users; caching a provider would.</td></tr>
+            <tr><td>D-041</td><td>Quiz question count keeps the 5/8/10 presets and adds a Custom option, capped at 1–20; the chosen count is passed to the exact-count validator.</td><td>Users need counts outside the presets; the validator still enforces the exact count, and the cap keeps output size and cost sane.</td></tr>
           </tbody>
         </table>
       </div>
@@ -1607,7 +1608,7 @@ python -m venv .venv
         <table>
           <thead><tr><th>Measure</th><th class="num">Value</th><th>Note</th></tr></thead>
           <tbody>
-            <tr><td>Tests passing</td><td class="num">221</td><td>Unit, repository, service, UI, guard, and MCP tests.</td></tr>
+            <tr><td>Tests passing</td><td class="num">223</td><td>Unit, repository, service, UI, guard, and MCP tests.</td></tr>
             <tr><td>Cohort records visible</td><td class="num">674</td><td>646 of 668 RR cohorts map to a content; 22 are unassigned; a few Strapi-only components are included.</td></tr>
             <tr><td>Courses / curricula</td><td class="num">15</td><td>Visible <code>course_contents</code> with linked tracks and cohorts.</td></tr>
             <tr><td>Tracks</td><td class="num">59</td><td>Reachable from visible courses; includes empty tracks.</td></tr>

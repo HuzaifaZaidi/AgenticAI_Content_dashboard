@@ -49,6 +49,7 @@ UNASSIGNED_COURSE = Course(
     name="Cohorts without a verified curriculum",
 )
 COHORT_PLACEHOLDER = "— choose a cohort —"
+CUSTOM_QUESTION_COUNT = "Custom"
 
 
 def _cohort_key(course_id: int) -> str:
@@ -127,6 +128,11 @@ def _track_labels(tracks: list[Track]) -> dict[int, str]:
         parts.append(f"#{track.id}")
         labels[track.id] = " · ".join(parts)
     return labels
+
+
+def _resolve_question_count(mode: int | str, custom: int) -> int:
+    """Use the custom value only when the dropdown says Custom."""
+    return int(custom) if mode == CUSTOM_QUESTION_COUNT else int(mode)
 
 
 def render_quiz(doc) -> None:
@@ -368,9 +374,23 @@ def render_generation_panel(
     )
 
     questions_col, difficulty_col, button_col = st.columns([1, 1, 1.2])
-    question_count = questions_col.selectbox(
-        "Number of Questions", [5, 8, 10], index=1, key="option_questions"
+    question_mode = questions_col.selectbox(
+        "Number of Questions",
+        [5, 8, 10, CUSTOM_QUESTION_COUNT],
+        index=1,
+        key="option_questions",
     )
+    custom_count = 8
+    if question_mode == CUSTOM_QUESTION_COUNT:
+        custom_count = questions_col.number_input(
+            "Custom number of questions",
+            min_value=1,
+            max_value=20,
+            value=8,
+            step=1,
+            key="option_questions_custom",
+        )
+    question_count = _resolve_question_count(question_mode, custom_count)
     difficulty_label = difficulty_col.selectbox(
         "Difficulty Level",
         ["Beginner", "Intermediate", "Advanced", "Mixed"],

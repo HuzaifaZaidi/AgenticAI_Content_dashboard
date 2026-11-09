@@ -202,6 +202,30 @@ def test_selecting_a_lesson_fills_the_generation_panel():
     assert app.download_button(key="download_quiz_button").disabled is True
 
 
+def test_resolve_question_count_uses_custom_only_when_selected():
+    from dashboard.ui.curriculum import _resolve_question_count
+
+    assert _resolve_question_count(5, 12) == 5
+    assert _resolve_question_count(8, 12) == 8
+    assert _resolve_question_count("Custom", 12) == 12
+
+
+def test_custom_quiz_count_field_appears_and_accepts_a_value():
+    app = AppTest.from_file(str(APP), default_timeout=15).run()
+    app = choose_cohort(app)
+    app.button(key="tree_track_1").click().run()
+    app.button(key="tree_module_1_10").click().run()
+    app.button(key="tree_chapter_1_10_101").click().run()
+    app.button(key="tree_lesson_1_10_101_1010").click().run()
+
+    app.selectbox(key="option_questions").select_index(3).run()
+
+    field = app.number_input(key="option_questions_custom")
+    assert field.value == 8
+    field.set_value(12).run()
+    assert app.number_input(key="option_questions_custom").value == 12
+
+
 def test_no_lesson_selected_keeps_the_panel_empty():
     app = AppTest.from_file(str(APP), default_timeout=15).run()
 
