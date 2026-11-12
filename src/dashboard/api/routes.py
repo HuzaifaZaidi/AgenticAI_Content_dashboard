@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, Request
@@ -30,6 +31,7 @@ from dashboard.api.schemas import (
     LessonSummaryOut,
     ModulesResponse,
     ModuleOut,
+    SessionConfigIn,
     SessionConfigOut,
     TracksResponse,
     TrackOut,
@@ -39,6 +41,8 @@ from dashboard.models import Course
 from dashboard.repositories.base import NotFoundError
 
 router = APIRouter(prefix="/api")
+
+_MODEL_PATTERN = re.compile(r"[A-Za-z0-9._:/@-]+")
 
 
 def _context(request: Request) -> AppContext:
@@ -56,6 +60,49 @@ def get_session_config(
     session: SessionState = Depends(require_session),
 ) -> SessionConfigOut:
     settings = request.app.state.settings
+    return SessionConfigOut(
+        configured=bool(session.api_key),
+        model=session.model or settings.deepseek_model,
+        base_url=settings.deepseek_base_url,
+    )
+
+
+@router.put("/session/config", response_model=SessionConfigOut)
+def update_session_config(
+    payload: SessionConfigIn,
+    request: Request,
+    session: SessionState = Depends(require_session),
+) -> SessionConfigOut:
+    settings = request.app.state.settings
+    model_value = (payload.model or "").strip()
+    key_value = (payload.api_key or "").strip()
+
+    if not _MODEL_PATTERN.fullmatch(model_value):
+        raise AppError(
+            422,
+            "invalid_settings",
+            "Model must be a non-empty name without spaces or line breaks.",
+        )
+    if payload.clear_key and key_value:
+        raise AppError(
+            422,
+            "invalid_settings",
+            "Choose either a new key or removal, not both.",
+        )
+    if key_value and any(character.isspace() for character in key_value):
+        raise AppError(
+            422,
+            "invalid_settings",
+            "API key must not contain spaces or line breaks.",
+        )
+
+    with session.lock:
+        session.model = model_value
+        if payload.clear_key:
+            session.api_key = None
+        elif key_value:
+            session.api_key = key_value
+
     return SessionConfigOut(
         configured=bool(session.api_key),
         model=session.model or settings.deepseek_model,

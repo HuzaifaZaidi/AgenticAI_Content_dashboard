@@ -13,6 +13,12 @@ class SessionConfigOut(BaseModel):
     base_url: str
 
 
+class SessionConfigIn(BaseModel):
+    model: str
+    api_key: str = ""
+    clear_key: bool = False
+
+
 class CountsOut(BaseModel):
     cohorts: int
     courses: int
