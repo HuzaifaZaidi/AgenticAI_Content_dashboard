@@ -141,6 +141,20 @@ class LessonDetailOut(BaseModel):
     activity_error: str = ""
 
 
+class HistoryRowOut(BaseModel):
+    lesson_name: str
+    kind: str
+    prompt_version: str
+    model: str
+    tokens_in: int | None
+    tokens_out: int | None
+    created_at: str
+
+
+class HistoryResponse(BaseModel):
+    rows: list[HistoryRowOut]
+
+
 class CatalogResponse(BaseModel):
     source: Literal["live", "sample"]
     error: str

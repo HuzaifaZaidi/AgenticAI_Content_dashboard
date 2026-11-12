@@ -8,6 +8,7 @@ from collections import deque
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import Response
 
 from dashboard.api.context import AppContext
 from dashboard.api.errors import AppError
@@ -34,6 +35,8 @@ from dashboard.api.schemas import (
     ChapterOut,
     CountsOut,
     GenerationIn,
+    HistoryResponse,
+    HistoryRowOut,
     JobOut,
     JourneysResponse,
     JourneyOut,
@@ -48,9 +51,15 @@ from dashboard.api.schemas import (
     TracksResponse,
     TrackOut,
 )
+from dashboard.ai.schemas import QuizDoc
 from dashboard.api.sessions import SessionState, require_session
 from dashboard.models import Course
 from dashboard.repositories.base import NotFoundError
+from dashboard.services.export_service import (
+    build_lesson_html,
+    build_quiz_workbook,
+    safe_filename,
+)
 
 router = APIRouter(prefix="/api")
 
@@ -210,6 +219,80 @@ def get_job(
         lesson=KindStateOut(**asdict(job.lesson)),
         quiz=KindStateOut(**asdict(job.quiz)),
         error=job.error,
+    )
+
+
+def _session_job(session: SessionState, job_id: str):
+    prune_jobs(session)
+    with session.lock:
+        job = session.jobs.get(job_id)
+    if job is None:
+        raise AppError(404, "not_found", "Job not found.")
+    return job
+
+
+@router.get("/jobs/{job_id}/download/html")
+def download_lesson_html(
+    job_id: str,
+    session: SessionState = Depends(require_session),
+) -> Response:
+    job = _session_job(session, job_id)
+    if job.lesson.status != "succeeded":
+        raise AppError(409, "not_ready", "The lesson is not ready.")
+    html = build_lesson_html(job.lesson_name, job.lesson.full_html)
+    filename = safe_filename(job.lesson_name, ".html")
+    return Response(
+        content=html,
+        media_type="text/html",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
+    )
+
+
+@router.get("/jobs/{job_id}/download/quiz")
+def download_quiz(
+    job_id: str,
+    session: SessionState = Depends(require_session),
+) -> Response:
+    job = _session_job(session, job_id)
+    if job.quiz.status != "succeeded" or job.quiz.quiz_doc is None:
+        raise AppError(409, "not_ready", "The quiz is not ready.")
+    workbook = build_quiz_workbook(
+        job.lesson_name, QuizDoc.model_validate(job.quiz.quiz_doc)
+    )
+    filename = safe_filename(job.lesson_name, ".xlsx")
+    return Response(
+        content=workbook,
+        media_type=(
+            "application/vnd.openxmlformats-officedocument"
+            ".spreadsheetml.sheet"
+        ),
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
+    )
+
+
+@router.get("/history", response_model=HistoryResponse)
+def get_history(
+    request: Request,
+    _session: SessionState = Depends(require_session),
+) -> HistoryResponse:
+    rows = _context(request).store.list_recent()
+    return HistoryResponse(
+        rows=[
+            HistoryRowOut(
+                lesson_name=row["lesson_name"],
+                kind=row["kind"],
+                prompt_version=row["prompt_version"],
+                model=row["model"],
+                tokens_in=row["tokens_in"],
+                tokens_out=row["tokens_out"],
+                created_at=row["created_at"],
+            )
+            for row in rows
+        ]
     )
 
 
