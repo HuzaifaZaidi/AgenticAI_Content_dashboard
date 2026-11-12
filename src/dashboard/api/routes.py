@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+import time
+from collections import deque
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, Request
@@ -16,6 +18,13 @@ from dashboard.api.labels import (
     find_labels,
     track_labels,
 )
+from dashboard.api.jobs import (
+    KindState,
+    create_job_id,
+    new_job,
+    prune_jobs,
+    start_job,
+)
 from dashboard.api.schemas import (
     ActivityOut,
     CatalogCohort,
@@ -24,8 +33,11 @@ from dashboard.api.schemas import (
     ChaptersResponse,
     ChapterOut,
     CountsOut,
+    GenerationIn,
+    JobOut,
     JourneysResponse,
     JourneyOut,
+    KindStateOut,
     LessonDetailOut,
     LessonsResponse,
     LessonSummaryOut,
@@ -43,6 +55,9 @@ from dashboard.repositories.base import NotFoundError
 router = APIRouter(prefix="/api")
 
 _MODEL_PATTERN = re.compile(r"[A-Za-z0-9._:/@-]+")
+
+GENERATION_LIMIT = 10
+GENERATION_WINDOW_SECONDS = 60 * 60
 
 
 def _context(request: Request) -> AppContext:
@@ -107,6 +122,94 @@ def update_session_config(
         configured=bool(session.api_key),
         model=session.model or settings.deepseek_model,
         base_url=settings.deepseek_base_url,
+    )
+
+
+@router.post("/session/generations", status_code=202)
+def start_generation(
+    payload: GenerationIn,
+    request: Request,
+    session: SessionState = Depends(require_session),
+) -> dict[str, str]:
+    if not payload.generate_html and not payload.generate_quiz:
+        raise AppError(
+            422, "nothing_selected", "Select HTML, quiz, or both."
+        )
+    if not session.api_key:
+        raise AppError(
+            409,
+            "no_api_key",
+            "Set your DeepSeek API key in Settings before generating. "
+            "Your key is used only for your session.",
+        )
+
+    now = time.monotonic()
+    with session.lock:
+        session.recent_generations = deque(
+            stamp
+            for stamp in session.recent_generations
+            if now - stamp <= GENERATION_WINDOW_SECONDS
+        )
+        if len(session.recent_generations) >= GENERATION_LIMIT:
+            raise AppError(
+                429,
+                "rate_limited",
+                "Generation limit reached. Try again later.",
+            )
+        if session.active_job_id:
+            active = session.jobs.get(session.active_job_id)
+            if active is not None and not active.done:
+                raise AppError(
+                    409,
+                    "job_in_progress",
+                    "A generation is already running for this session.",
+                )
+            session.active_job_id = None
+
+    context = _context(request)
+    try:
+        lesson = context.service().get_lesson(payload.lesson_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+
+    job = new_job(create_job_id(), lesson.id, lesson.name)
+    job.lesson = KindState(requested=payload.generate_html)
+    job.quiz = KindState(requested=payload.generate_quiz)
+    with session.lock:
+        session.jobs[job.id] = job
+        session.active_job_id = job.id
+
+    if not start_job(
+        context, session, job, payload, context.generation_work
+    ):
+        raise AppError(
+            429, "busy", "The service is busy. Try again shortly."
+        )
+
+    with session.lock:
+        session.recent_generations.append(now)
+    return {"job_id": job.id}
+
+
+@router.get("/jobs/{job_id}", response_model=JobOut)
+def get_job(
+    job_id: str,
+    session: SessionState = Depends(require_session),
+) -> JobOut:
+    prune_jobs(session)
+    with session.lock:
+        job = session.jobs.get(job_id)
+    if job is None:
+        raise AppError(404, "not_found", "Job not found.")
+
+    return JobOut(
+        id=job.id,
+        stage=job.stage,
+        lesson_id=job.lesson_id,
+        lesson_name=job.lesson_name,
+        lesson=KindStateOut(**asdict(job.lesson)),
+        quiz=KindStateOut(**asdict(job.quiz)),
+        error=job.error,
     )
 
 

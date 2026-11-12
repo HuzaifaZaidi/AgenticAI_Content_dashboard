@@ -38,6 +38,7 @@ def create_app(
     store=None,
     provider_factory=None,
     resolver_factory=None,
+    generation_work=None,
 ) -> FastAPI:
     """Build the application.
 
@@ -62,6 +63,7 @@ def create_app(
         store=store,
         provider_factory=provider_factory,
         resolver_factory=resolver_factory,
+        generation_work=generation_work,
     )
     install_error_handlers(app)
     app.include_router(router)

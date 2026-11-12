@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class SessionConfigOut(BaseModel):
@@ -17,6 +17,43 @@ class SessionConfigIn(BaseModel):
     model: str
     api_key: str = ""
     clear_key: bool = False
+
+
+class GenerationIn(BaseModel):
+    lesson_id: int
+    track_name: str = Field(min_length=1, max_length=300)
+    module_name: str = Field(min_length=1, max_length=300)
+    chapter_name: str = Field(min_length=1, max_length=300)
+    generate_html: bool = True
+    generate_quiz: bool = True
+    question_count: int = Field(default=8, ge=1, le=20)
+    difficulty: Literal["beginner", "intermediate", "advanced", "mixed"] = (
+        "mixed"
+    )
+
+
+class KindStateOut(BaseModel):
+    requested: bool
+    status: str
+    error: str
+    model: str
+    prompt_version: str
+    tokens_in: int | None
+    tokens_out: int | None
+    full_html: str
+    quiz_doc: dict | None
+    source_kind: str
+    history_warning: str
+
+
+class JobOut(BaseModel):
+    id: str
+    stage: str
+    lesson_id: int
+    lesson_name: str
+    lesson: KindStateOut
+    quiz: KindStateOut
+    error: str
 
 
 class CountsOut(BaseModel):

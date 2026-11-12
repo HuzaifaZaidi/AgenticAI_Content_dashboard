@@ -13,6 +13,7 @@ from typing import Callable
 
 from dashboard.ai.deepseek import DeepSeekProvider
 from dashboard.ai.provider import AIProvider
+from dashboard.api.jobs import JobRunner, default_generation_work
 from dashboard.config import Settings
 from dashboard.repositories.factory import RepositoryChoice, build_repository
 from dashboard.services.explorer import ExplorerService
@@ -49,6 +50,8 @@ class AppContext:
     repository_factory: RepositoryFactory
     provider_factory: ProviderFactory
     resolver_factory: ResolverFactory
+    jobs: JobRunner
+    generation_work: Callable[..., None]
     _repository_choice: RepositoryChoice | None = None
     lock: threading.RLock = field(default_factory=threading.RLock)
 
@@ -61,6 +64,8 @@ class AppContext:
         store: GenerationStore | None = None,
         provider_factory: ProviderFactory | None = None,
         resolver_factory: ResolverFactory | None = None,
+        jobs: JobRunner | None = None,
+        generation_work: Callable[..., None] | None = None,
     ) -> "AppContext":
         return cls(
             settings=settings,
@@ -71,6 +76,8 @@ class AppContext:
             or (lambda key, model: build_provider(key, model, settings)),
             resolver_factory=resolver_factory
             or (lambda: build_resolver(settings)),
+            jobs=jobs or JobRunner(),
+            generation_work=generation_work or default_generation_work,
         )
 
     def choice(self) -> RepositoryChoice:
