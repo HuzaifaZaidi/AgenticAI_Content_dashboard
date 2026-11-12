@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: alma-content-studio
+    runtime: docker
+    plan: free
+    branch: HuzaifaZaidi/Version3
+    healthCheckPath: /api/health
+    envVars:
+      - key: METABASE_URL
+        sync: false
+      - key: METABASE_API_KEY
+        sync: false
+      - key: DEEPSEEK_MODEL
+        value: deepseek-flash
+      - key: DEEPSEEK_BASE_URL
+        value: https://api.deepseek.com
+      - key: HTML_CDN_BASE_URL
+        value: ""
+      - key: APP_DB_PATH
+        value: data/app.sqlite3
