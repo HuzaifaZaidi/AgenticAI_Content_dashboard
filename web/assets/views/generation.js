@@ -125,8 +125,28 @@ function activitiesBlock() {
   return box;
 }
 
+function runningJob() {
+  if (
+    !state.job ||
+    state.job.stage === "done" ||
+    !state.selected ||
+    state.job.lesson_id !== state.selected.lesson.id
+  ) {
+    return null;
+  }
+  return state.job;
+}
+
+function stageLabel(job) {
+  if (job.stage === "loading_source") return "Loading source...";
+  if (job.stage === "generating_lesson") return "Generating lesson...";
+  if (job.stage === "generating_quiz") return "Generating quiz...";
+  return "Generating...";
+}
+
 function optionsBlock() {
   const options = state.options;
+  const running = runningJob();
 
   const html = h("input", {
     type: "checkbox",
@@ -195,11 +215,32 @@ function optionsBlock() {
     {
       type: "button",
       id: "generate-button",
-      disabled: !state.config.configured,
+      disabled: !state.config.configured || Boolean(running),
     },
-    "Generate Content"
+    running ? "Generating..." : "Generate Content"
   );
   generate.addEventListener("click", startGeneration);
+
+  if (running) {
+    html.disabled = true;
+    quiz.disabled = true;
+    questionMode.disabled = true;
+    custom.disabled = true;
+    difficulty.disabled = true;
+  }
+
+  const status = running
+    ? h(
+        "p",
+        {
+          class: "generation-status",
+          role: "status",
+          "aria-live": "polite",
+        },
+        h("span", { class: "spinner", "aria-hidden": "true" }),
+        stageLabel(running)
+      )
+    : null;
 
   return h(
     "div",
@@ -233,7 +274,8 @@ function optionsBlock() {
       ),
       h("div", {}, generate)
     ),
-    customRow
+    customRow,
+    status
   );
 }
 
@@ -293,15 +335,32 @@ function ensurePolling() {
 
 async function poll() {
   pollTimer = null;
-  const job = state.job;
-  if (!job?.id) return;
+  const active = state.job;
+  if (!active?.id) return;
 
   try {
-    state.job = await api.job(job.id);
+    const updated = await api.job(active.id);
+    if (state.job?.id !== active.id) return;
+    state.job = updated;
     if (state.view === "curriculum") renderGeneration();
     if (state.job.stage !== "done") ensurePolling();
   } catch (error) {
-    state.generationNotice = error.message;
+    if (state.job?.id !== active.id) return;
+    const message =
+      error.status === 404
+        ? "The generation job was lost or the session expired. " +
+          "Check Generation History or try again."
+        : error.message;
+    state.job.stage = "done";
+    state.job.error = message;
+    for (const kind of ["lesson", "quiz"]) {
+      const result = state.job[kind];
+      if (result?.requested && result.status !== "succeeded") {
+        result.status = "failed";
+        result.error = message;
+      }
+    }
+    state.generationNotice = "";
     if (state.view === "curriculum") renderGeneration();
   }
 }
