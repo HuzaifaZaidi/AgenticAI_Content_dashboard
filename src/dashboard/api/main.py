@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from dashboard.api.context import AppContext
 from dashboard.api.errors import install_error_handlers
 from dashboard.api.routes import router
 from dashboard.api.sessions import RateLimiter, SessionStore
@@ -55,6 +56,13 @@ def create_app(
     app.state.settings = resolved_settings
     app.state.sessions = SessionStore()
     app.state.rate_limiter = RateLimiter()
+    app.state.context = AppContext.build(
+        resolved_settings,
+        repository_factory=repository_factory,
+        store=store,
+        provider_factory=provider_factory,
+        resolver_factory=resolver_factory,
+    )
     install_error_handlers(app)
     app.include_router(router)
 
