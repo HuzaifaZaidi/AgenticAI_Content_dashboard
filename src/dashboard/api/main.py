@@ -8,9 +8,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from dashboard.api.errors import install_error_handlers
+from dashboard.api.routes import router
+from dashboard.api.sessions import RateLimiter, SessionStore
 from dashboard.config import Settings, load_settings
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -50,10 +53,29 @@ def create_app(
         openapi_url=None,
     )
     app.state.settings = resolved_settings
+    app.state.sessions = SessionStore()
+    app.state.rate_limiter = RateLimiter()
+    install_error_handlers(app)
+    app.include_router(router)
 
     @app.middleware("http")
-    async def security_headers(request: Request, call_next):
-        response = await call_next(request)
+    async def security_and_rate_limit(request: Request, call_next):
+        path = request.url.path
+        response = None
+        if path.startswith("/api") and path != "/api/health":
+            client = request.client.host if request.client else "unknown"
+            if not app.state.rate_limiter.allow(client):
+                response = JSONResponse(
+                    status_code=429,
+                    content={
+                        "error": {
+                            "code": "rate_limited",
+                            "message": "Too many requests. Try again shortly.",
+                        }
+                    },
+                )
+        if response is None:
+            response = await call_next(request)
         response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
