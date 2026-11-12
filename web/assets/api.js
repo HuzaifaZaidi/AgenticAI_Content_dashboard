@@ -1,0 +1,62 @@
+let token = "";
+
+export async function createSession() {
+  const response = await fetch("/api/session", { method: "POST" });
+  if (!response.ok) throw new Error("Could not start a session.");
+  token = (await response.json()).token;
+  return token;
+}
+
+async function request(path, { method = "GET", body, retry = true } = {}) {
+  const headers = {};
+  if (token) headers["X-Session-Token"] = token;
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  const response = await fetch(path, {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+
+  if (response.status === 401 && retry) {
+    await createSession();
+    window.dispatchEvent(new CustomEvent("session-reset"));
+    return request(path, { method, body, retry: false });
+  }
+
+  if (!response.ok) {
+    let text = "Request failed.";
+    try {
+      const data = await response.json();
+      text = data?.error?.message || text;
+    } catch {
+      // A non-JSON error still becomes a readable message.
+    }
+    const error = new Error(text);
+    error.status = response.status;
+    throw error;
+  }
+
+  const type = response.headers.get("content-type") || "";
+  return type.includes("application/json") ? response.json() : response;
+}
+
+export const api = {
+  createSession,
+  catalog: () => request("/api/catalog"),
+  reload: () => request("/api/reload", { method: "POST" }),
+  tracks: (id) => request(`/api/courses/${id}/tracks`),
+  modules: (id) => request(`/api/tracks/${id}/modules`),
+  chapters: (id) => request(`/api/modules/${id}/chapters`),
+  lessons: (id) => request(`/api/chapters/${id}/lessons`),
+  journeys: (id) => request(`/api/tracks/${id}/journeys`),
+  lesson: (id) => request(`/api/lessons/${id}`),
+  getConfig: () => request("/api/session/config"),
+  saveConfig: (payload) =>
+    request("/api/session/config", { method: "PUT", body: payload }),
+  generate: (payload) =>
+    request("/api/session/generations", { method: "POST", body: payload }),
+  job: (id) => request(`/api/jobs/${id}`),
+  history: () => request("/api/history"),
+  download: (path) => request(path),
+};

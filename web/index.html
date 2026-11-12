@@ -7,7 +7,65 @@
     <link rel="stylesheet" href="/assets/styles.css">
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app" class="layout">
+      <aside class="sidebar">
+        <h1>Alma Content Studio</h1>
+        <nav>
+          <button id="nav-curriculum" class="nav-item">Curriculum</button>
+          <button id="nav-history" class="nav-item">Generation History</button>
+          <button id="nav-settings" class="nav-item">Settings</button>
+        </nav>
+        <p id="data-source" class="muted"></p>
+        <button id="reload-data" class="secondary">Reload data</button>
+      </aside>
+
+      <main>
+        <header>
+          <h2>Alma Content Studio</h2>
+          <p class="subtitle">
+            Explore the curriculum and generate HTML lesson material and MCQ
+            quizzes for any lesson, on demand.
+          </p>
+          <div id="global-banner" class="banner" hidden></div>
+          <p id="counts" class="muted"></p>
+        </header>
+
+        <section id="view-curriculum" class="view">
+          <div class="filters">
+            <div>
+              <label for="find-cohort">Find a cohort (any course)</label>
+              <select id="find-cohort"></select>
+            </div>
+            <div>
+              <label for="course-select">Course / Curriculum</label>
+              <select id="course-select"></select>
+            </div>
+            <div>
+              <label for="cohort-select">Cohort</label>
+              <select id="cohort-select"></select>
+            </div>
+          </div>
+
+          <div class="workspace">
+            <section class="pane">
+              <h3>Curriculum Explorer</h3>
+              <div id="tree"></div>
+            </section>
+            <section class="pane" id="generation-panel"></section>
+          </div>
+        </section>
+
+        <section id="view-history" class="view" hidden>
+          <h3>Generation History</h3>
+          <div id="history-table"></div>
+        </section>
+
+        <section id="view-settings" class="view" hidden>
+          <h3>Settings</h3>
+          <div id="settings"></div>
+        </section>
+      </main>
+    </div>
     <script type="module" src="/assets/app.js"></script>
   </body>
 </html>
