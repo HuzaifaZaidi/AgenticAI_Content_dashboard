@@ -1,0 +1,77 @@
+"""FastAPI application: API routes and the static frontend.
+
+One process serves both, so the browser and the API share an origin.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from dashboard.config import Settings, load_settings
+
+ROOT = Path(__file__).resolve().parents[3]
+WEB = ROOT / "web"
+
+CONTENT_SECURITY_POLICY = (
+    "default-src 'self'; "
+    "script-src 'self'; "
+    "style-src 'self'; "
+    "img-src 'self' data:; "
+    "frame-src 'self'; "
+    "object-src 'none'; "
+    "base-uri 'none'"
+)
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    repository_factory=None,
+    store=None,
+    provider_factory=None,
+    resolver_factory=None,
+) -> FastAPI:
+    """Build the application.
+
+    Dependencies are injectable so tests never touch the network, the
+    developer's ``.env``, or a real SQLite file. The remaining parameters
+    are wired in later tasks.
+    """
+    resolved_settings = settings or load_settings()
+
+    app = FastAPI(
+        title="Alma Content Studio",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+    )
+    app.state.settings = resolved_settings
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        return response
+
+    @app.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    assets = WEB / "assets"
+    if assets.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets), name="assets")
+
+    @app.get("/")
+    def index() -> FileResponse:
+        return FileResponse(WEB / "index.html")
+
+    return app
+
+
+app = create_app()
