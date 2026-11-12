@@ -12,6 +12,7 @@ from dashboard.models import (
     Module,
     Track,
 )
+from dashboard.repositories.base import NotFoundError
 from dashboard.repositories.factory import RepositoryChoice
 
 
@@ -28,6 +29,8 @@ class FakeRepository:
         return [Cohort(id="u1", name="Loose", course_id=None)]
 
     def get_course(self, course_id):
+        if course_id != 1:
+            raise NotFoundError(f"course {course_id}")
         return Course(id=course_id, name="Course")
 
     def counts(self):
@@ -53,6 +56,8 @@ class FakeRepository:
         return [LessonSummary(id=1, chapter_id=chapter_id, name="Lesson")]
 
     def get_lesson(self, lesson_id):
+        if lesson_id != 1:
+            raise NotFoundError(f"lesson {lesson_id}")
         return Lesson(
             id=lesson_id,
             chapter_id=1,

@@ -37,6 +37,67 @@ class CatalogCohort(BaseModel):
     start_date: str = ""
 
 
+class TrackOut(BaseModel):
+    id: int
+    name: str
+    track_type: str = ""
+    label: str
+
+
+class ModuleOut(BaseModel):
+    id: int
+    name: str
+
+
+class ChapterOut(BaseModel):
+    id: int
+    name: str
+
+
+class LessonSummaryOut(BaseModel):
+    id: int
+    name: str
+    label: str
+
+
+class JourneyOut(BaseModel):
+    id: int
+    name: str
+
+
+class ActivityOut(BaseModel):
+    title: str
+    kind: str
+    url: str
+
+
+class TracksResponse(BaseModel):
+    tracks: list[TrackOut]
+
+
+class ModulesResponse(BaseModel):
+    modules: list[ModuleOut]
+
+
+class ChaptersResponse(BaseModel):
+    chapters: list[ChapterOut]
+
+
+class LessonsResponse(BaseModel):
+    lessons: list[LessonSummaryOut]
+
+
+class JourneysResponse(BaseModel):
+    journeys: list[JourneyOut]
+
+
+class LessonDetailOut(BaseModel):
+    id: int
+    name: str
+    activities: list[ActivityOut]
+    activity_error: str = ""
+
+
 class CatalogResponse(BaseModel):
     source: Literal["live", "sample"]
     error: str

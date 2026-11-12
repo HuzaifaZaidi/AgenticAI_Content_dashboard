@@ -7,21 +7,36 @@ from dataclasses import asdict
 from fastapi import APIRouter, Depends, Request
 
 from dashboard.api.context import AppContext
+from dashboard.api.errors import AppError
 from dashboard.api.labels import (
     UNASSIGNED_COURSE_ID,
     UNASSIGNED_COURSE_NAME,
     course_labels,
     find_labels,
+    track_labels,
 )
 from dashboard.api.schemas import (
+    ActivityOut,
     CatalogCohort,
     CatalogCourse,
     CatalogResponse,
+    ChaptersResponse,
+    ChapterOut,
     CountsOut,
+    JourneysResponse,
+    JourneyOut,
+    LessonDetailOut,
+    LessonsResponse,
+    LessonSummaryOut,
+    ModulesResponse,
+    ModuleOut,
     SessionConfigOut,
+    TracksResponse,
+    TrackOut,
 )
 from dashboard.api.sessions import SessionState, require_session
 from dashboard.models import Course
+from dashboard.repositories.base import NotFoundError
 
 router = APIRouter(prefix="/api")
 
@@ -119,3 +134,140 @@ def reload_data(
 ) -> dict[str, bool]:
     _context(request).reload()
     return {"ok": True}
+
+
+def _not_found(exc: NotFoundError) -> AppError:
+    return AppError(404, "not_found", str(exc) or "Not found.")
+
+
+@router.get("/courses/{course_id}/tracks", response_model=TracksResponse)
+def get_tracks(
+    course_id: int,
+    request: Request,
+    _session: SessionState = Depends(require_session),
+) -> TracksResponse:
+    service = _context(request).service()
+    try:
+        service.get_course(course_id)
+        tracks = service.list_tracks(course_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+    labels = track_labels(tracks)
+    return TracksResponse(
+        tracks=[
+            TrackOut(
+                id=track.id,
+                name=track.name,
+                track_type=track.track_type,
+                label=labels[track.id],
+            )
+            for track in tracks
+        ]
+    )
+
+
+@router.get("/tracks/{track_id}/modules", response_model=ModulesResponse)
+def get_modules(
+    track_id: int,
+    request: Request,
+    _session: SessionState = Depends(require_session),
+) -> ModulesResponse:
+    try:
+        modules = _context(request).service().list_modules(track_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+    return ModulesResponse(
+        modules=[ModuleOut(id=module.id, name=module.name) for module in modules]
+    )
+
+
+@router.get("/modules/{module_id}/chapters", response_model=ChaptersResponse)
+def get_chapters(
+    module_id: int,
+    request: Request,
+    _session: SessionState = Depends(require_session),
+) -> ChaptersResponse:
+    try:
+        chapters = _context(request).service().list_chapters(module_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+    return ChaptersResponse(
+        chapters=[
+            ChapterOut(id=chapter.id, name=chapter.name)
+            for chapter in chapters
+        ]
+    )
+
+
+@router.get("/chapters/{chapter_id}/lessons", response_model=LessonsResponse)
+def get_lessons(
+    chapter_id: int,
+    request: Request,
+    _session: SessionState = Depends(require_session),
+) -> LessonsResponse:
+    try:
+        lessons = _context(request).service().list_lessons(chapter_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+    return LessonsResponse(
+        lessons=[
+            LessonSummaryOut(
+                id=lesson.id,
+                name=lesson.name,
+                label=f"{lesson.name} · #{lesson.id}",
+            )
+            for lesson in lessons
+        ]
+    )
+
+
+@router.get("/tracks/{track_id}/journeys", response_model=JourneysResponse)
+def get_journeys(
+    track_id: int,
+    request: Request,
+    _session: SessionState = Depends(require_session),
+) -> JourneysResponse:
+    try:
+        journeys = _context(request).service().journeys_for_track(track_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+    return JourneysResponse(
+        journeys=[
+            JourneyOut(id=journey.id, name=journey.name)
+            for journey in journeys
+        ]
+    )
+
+
+@router.get("/lessons/{lesson_id}", response_model=LessonDetailOut)
+def get_lesson(
+    lesson_id: int,
+    request: Request,
+    _session: SessionState = Depends(require_session),
+) -> LessonDetailOut:
+    service = _context(request).service()
+    try:
+        lesson = service.get_lesson(lesson_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+
+    activities = []
+    activity_error = ""
+    try:
+        activities = service.list_lesson_activities(lesson_id)
+    except Exception as exc:  # the UI shows this and keeps the page usable
+        activity_error = f"Could not load activities: {exc}"
+
+    return LessonDetailOut(
+        id=lesson.id,
+        name=lesson.name,
+        activities=[
+            ActivityOut(
+                title=activity.title or activity.kind,
+                kind=activity.kind,
+                url=activity.url or "",
+            )
+            for activity in activities
+        ],
+        activity_error=activity_error,
+    )
