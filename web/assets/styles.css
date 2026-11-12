@@ -201,6 +201,10 @@ button:disabled {
   position: relative;
 }
 
+.search-select-list[hidden] {
+  display: none !important;
+}
+
 .search-select-list {
   position: absolute;
   z-index: 20;

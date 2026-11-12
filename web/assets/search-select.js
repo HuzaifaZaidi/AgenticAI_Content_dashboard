@@ -6,6 +6,8 @@ import { h, clear } from "./dom.js";
  * options: [{ value, label }]; value is compared as a string.
  * onChange receives the chosen value ("" means the empty/placeholder item).
  */
+let closeOpenList = null;
+
 export function searchSelect({ id, options, value, placeholder = "", onChange }) {
   const host = h("div", { class: "search-select" });
   const list = h("ul", {
@@ -38,9 +40,12 @@ export function searchSelect({ id, options, value, placeholder = "", onChange })
     list.hidden = true;
     input.setAttribute("aria-expanded", "false");
     activeIndex = -1;
+    if (closeOpenList === close) closeOpenList = null;
   }
 
   function open() {
+    if (closeOpenList && closeOpenList !== close) closeOpenList();
+    closeOpenList = close;
     filtered = filterOptions();
     renderList();
     list.hidden = false;

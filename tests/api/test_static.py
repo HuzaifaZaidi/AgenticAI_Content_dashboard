@@ -45,3 +45,14 @@ def test_frontend_assets_are_served(settings):
     assert "javascript" in script.headers["content-type"]
     assert styles.status_code == 200
     assert "text/css" in styles.headers["content-type"]
+
+
+def test_assets_revalidate_and_api_is_not_cached(settings):
+    client = TestClient(create_app(settings=settings))
+
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert (
+        client.get("/assets/styles.css").headers["cache-control"]
+        == "no-cache"
+    )
+    assert client.get("/api/health").headers["cache-control"] == "no-store"

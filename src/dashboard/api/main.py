@@ -89,6 +89,12 @@ def create_app(
         response.headers["Content-Security-Policy"] = CONTENT_SECURITY_POLICY
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "no-referrer"
+        if path.startswith("/api"):
+            response.headers["Cache-Control"] = "no-store"
+        else:
+            # Revalidate the HTML and assets so a stale stylesheet or script
+            # can never outlive a deploy.
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     @app.get("/api/health")
