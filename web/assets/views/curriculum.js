@@ -12,6 +12,7 @@ import {
   selectLesson,
 } from "../state.js";
 import { byId, clear, h, message } from "../dom.js";
+import { searchSelect } from "../search-select.js";
 import { renderGeneration } from "./generation.js";
 
 let renderVersion = 0;
@@ -49,58 +50,74 @@ function renderFilters() {
 
   const finder = byId("find-cohort");
   clear(finder);
-  finder.append(h("option", { value: "" }, "— choose a cohort —"));
-  for (const pair of catalog.cohorts) {
-    finder.append(
-      h(
-        "option",
-        { value: `${pair.course_id}:${pair.id}` },
-        pair.label
-      )
-    );
-  }
-  finder.value = state.finder
-    ? `${state.finder.courseId}:${state.finder.cohortId}`
-    : "";
-  finder.onchange = () => {
-    if (!finder.value) {
-      state.finder = null;
-      renderCurriculum();
-      return;
-    }
-    const separator = finder.value.indexOf(":");
-    applyFinder(
-      Number(finder.value.slice(0, separator)),
-      finder.value.slice(separator + 1)
-    );
-    renderCurriculum();
-  };
+  finder.append(
+    searchSelect({
+      id: "find-cohort-input",
+      options: [
+        { value: "", label: "— choose a cohort —" },
+        ...catalog.cohorts.map((pair) => ({
+          value: `${pair.course_id}:${pair.id}`,
+          label: pair.label,
+        })),
+      ],
+      value: state.finder
+        ? `${state.finder.courseId}:${state.finder.cohortId}`
+        : "",
+      placeholder: "— choose a cohort —",
+      onChange: (value) => {
+        if (!value) {
+          state.finder = null;
+          renderCurriculum();
+          return;
+        }
+        const separator = value.indexOf(":");
+        applyFinder(
+          Number(value.slice(0, separator)),
+          value.slice(separator + 1)
+        );
+        renderCurriculum();
+      },
+    })
+  );
 
   const courseSelect = byId("course-select");
   clear(courseSelect);
-  for (const course of catalog.courses) {
-    courseSelect.append(
-      h("option", { value: String(course.id) }, course.label)
-    );
-  }
-  courseSelect.value =
-    state.courseId === null ? "" : String(state.courseId);
-  courseSelect.onchange = () => {
-    setCourse(Number(courseSelect.value));
-    renderCurriculum();
-  };
+  courseSelect.append(
+    searchSelect({
+      id: "course-select-input",
+      options: catalog.courses.map((course) => ({
+        value: String(course.id),
+        label: course.label,
+      })),
+      value: state.courseId === null ? "" : String(state.courseId),
+      onChange: (value) => {
+        if (!value) return;
+        setCourse(Number(value));
+        renderCurriculum();
+      },
+    })
+  );
 
   const cohortSelect = byId("cohort-select");
   clear(cohortSelect);
-  cohortSelect.append(h("option", { value: "" }, "— choose a cohort —"));
-  for (const cohort of cohortsFor(state.courseId)) {
-    cohortSelect.append(h("option", { value: cohort.id }, cohort.name));
-  }
-  cohortSelect.value = state.cohortId ?? "";
-  cohortSelect.onchange = () => {
-    setCohort(cohortSelect.value || null);
-    renderCurriculum();
-  };
+  cohortSelect.append(
+    searchSelect({
+      id: "cohort-select-input",
+      options: [
+        { value: "", label: "— choose a cohort —" },
+        ...cohortsFor(state.courseId).map((cohort) => ({
+          value: cohort.id,
+          label: cohort.name,
+        })),
+      ],
+      value: state.cohortId ?? "",
+      placeholder: "— choose a cohort —",
+      onChange: (value) => {
+        setCohort(value || null);
+        renderCurriculum();
+      },
+    })
+  );
 }
 
 function treeRow(depth, label, onclick, { selected = false, expanded = null } = {}) {

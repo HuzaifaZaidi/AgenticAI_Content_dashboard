@@ -155,6 +155,7 @@ header h2 {
 }
 
 select,
+.search-select-input,
 input[type="text"],
 input[type="password"],
 input[type="number"] {
@@ -194,6 +195,48 @@ button.secondary:hover:not(:disabled) {
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.search-select {
+  position: relative;
+}
+
+.search-select-list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 32, 48, 0.14);
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.search-select-option {
+  padding: 0.45rem 0.6rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.search-select-option:hover,
+.search-select-option.active {
+  background: #eef2f7;
+}
+
+.search-select-option.selected {
+  font-weight: 600;
+}
+
+.search-select-empty {
+  padding: 0.5rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .tree-row {

@@ -26,6 +26,7 @@ check that pins it.
 | # | Step | Expected | Streamlit test |
 |---|---|---|---|
 | 5 | Open Curriculum | `Find a cohort (any course)`, `Course / Curriculum`, `Cohort` in that order; cohort starts at `— choose a cohort —` | `test_app_starts_with_a_cohort_placeholder` |
+| 5a | Type into any of the three filters | The list narrows as you type; ArrowUp/ArrowDown moves, Enter selects, Escape restores the previous value | manual (Streamlit selectboxes are searchable) |
 | 6 | Choose a course | Its cohorts appear; tree and panel stay empty | `test_switching_courses_filters_cohorts_and_clears_selection` |
 | 7 | Choose the same cohort after a course switch | Expansion and selection are empty | `test_switching_cohorts_clears_expansion_and_selection` |
 | 8 | Pick a cohort in the finder | Course and cohort switch automatically | `test_find_a_cohort_sets_its_course_and_cohort`, `..._same_course` |
