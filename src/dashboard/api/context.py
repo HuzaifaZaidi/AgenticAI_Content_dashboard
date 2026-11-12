@@ -13,7 +13,8 @@ from typing import Callable
 
 from dashboard.ai.deepseek import DeepSeekProvider
 from dashboard.ai.provider import AIProvider
-from dashboard.api.jobs import JobRunner, default_generation_work
+from dashboard.api.generation import run_generation
+from dashboard.api.jobs import JobRunner
 from dashboard.config import Settings
 from dashboard.repositories.factory import RepositoryChoice, build_repository
 from dashboard.services.explorer import ExplorerService
@@ -77,7 +78,7 @@ class AppContext:
             resolver_factory=resolver_factory
             or (lambda: build_resolver(settings)),
             jobs=jobs or JobRunner(),
-            generation_work=generation_work or default_generation_work,
+            generation_work=generation_work or run_generation,
         )
 
     def choice(self) -> RepositoryChoice:
