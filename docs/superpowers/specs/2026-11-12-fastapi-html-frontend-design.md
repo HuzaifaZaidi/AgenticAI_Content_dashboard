@@ -2,6 +2,13 @@
 
 Date: 2026-11-12. Status: accepted — implemented locally; Render
 deployment pending the owner's account access.
+
+**Amendment 2026-11-13:** the TL mandated the frontend stack. The
+presentation layer is now React 18 + React Router v6 + React Query +
+Tailwind CSS v4 + shadcn/ui (Radix, cmdk), built with Vite into `web/`.
+This supersedes the plain HTML/CSS/JS decision in §4. The API contract,
+parity inventory, session rules, security rules, and deployment target are
+unchanged.
 Owner: HuzaifaZaidi. Reviewed by: TL (concept only).
 
 ## 1. Intent

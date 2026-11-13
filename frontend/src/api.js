@@ -1,4 +1,9 @@
 let token = "";
+let sessionResetHandler = () => {};
+
+export function setSessionResetHandler(handler) {
+  sessionResetHandler = handler;
+}
 
 export async function createSession() {
   const response = await fetch("/api/session", { method: "POST" });
@@ -8,7 +13,7 @@ export async function createSession() {
 }
 
 async function request(path, { method = "GET", body, retry = true } = {}) {
-  const headers = {};
+  const headers = { Accept: "application/json" };
   if (token) headers["X-Session-Token"] = token;
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
@@ -20,19 +25,19 @@ async function request(path, { method = "GET", body, retry = true } = {}) {
 
   if (response.status === 401 && retry) {
     await createSession();
-    window.dispatchEvent(new CustomEvent("session-reset"));
+    sessionResetHandler();
     return request(path, { method, body, retry: false });
   }
 
   if (!response.ok) {
-    let text = "Request failed.";
+    let message = "Request failed.";
     try {
       const data = await response.json();
-      text = data?.error?.message || text;
+      message = data?.error?.message || message;
     } catch {
-      // A non-JSON error still becomes a readable message.
+      // Keep the readable fallback for non-JSON failures.
     }
-    const error = new Error(text);
+    const error = new Error(message);
     error.status = response.status;
     throw error;
   }

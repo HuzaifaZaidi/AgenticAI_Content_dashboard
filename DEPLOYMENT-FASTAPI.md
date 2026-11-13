@@ -6,23 +6,52 @@ modified by it and stay available as the reference implementation.
 
 ## What runs
 
-One FastAPI process serves `/api/*` and the static `web/` files. It reuses
-the existing repositories, services, AI workflows, prompts, exports, and
-SQLite history store.
+One FastAPI process serves `/api/*` and the React build in `web/`. The
+Docker image builds the frontend in a Node stage, then copies the output
+into the Python image. It reuses the existing repositories, services, AI
+workflows, prompts, exports, and SQLite history store.
 
 - One uvicorn worker
 - In-memory, tab-scoped sessions
 - Generation jobs in a two-thread pool, polled by the browser
 - `data/app.sqlite3` for generation history (ephemeral on Render free)
 
+## Frontend stack
+
+React 18, React Router v6, React Query, Tailwind CSS v4, and shadcn/ui
+components (Radix primitives and cmdk). Vite builds the app into `web/`,
+which FastAPI serves. The old plain HTML/CSS/JS files are gone.
+
 ## Local
+
+First-time setup:
 
 ```bash
 python -m venv .venv
 .venv/Scripts/python.exe -m pip install -e ".[dev]"
 .venv/Scripts/python.exe -m pip install -r requirements-api.txt
+cd frontend
+npm ci
+npm run build
+cd ..
 .venv/Scripts/python.exe -m uvicorn dashboard.api.main:app --port 8000
 ```
+
+For frontend development with hot reload:
+
+```bash
+# terminal 1: API
+.venv/Scripts/python.exe -m uvicorn dashboard.api.main:app --port 8000
+
+# terminal 2: React dev server
+cd frontend
+npm run dev
+```
+
+Vite serves <http://localhost:5173> and proxies `/api` to port 8000.
+`npm run build` writes the production files to `web/`, which is what
+FastAPI and the Docker image serve. React Router routes (`/history`,
+`/settings`) fall back to the same `index.html` on the server.
 
 Open <http://localhost:8000>. Without Metabase credentials the app uses
 the synthetic sample data and shows the sample banner, exactly like the
@@ -36,7 +65,8 @@ Run the tests:
 
 ## Render free
 
-1. Push the branch that contains `Dockerfile`, `render.yaml`, and `web/`.
+1. Push the branch that contains `Dockerfile`, `render.yaml`, and
+   `frontend/`. The Docker build runs `npm ci` and `npm run build`.
 2. In Render: **New → Blueprint**, connect
    `HuzaifaZaidi/AgenticAI_Content_dashboard`, and select the branch in
    `render.yaml` (currently `HuzaifaZaidi/Version3`).

@@ -15,7 +15,7 @@ def test_index_is_served(settings):
     response = client.get("/")
 
     assert response.status_code == 200
-    assert '<div id="app"' in response.text
+    assert '<div id="root"' in response.text
 
 
 def test_security_headers_are_present(settings):

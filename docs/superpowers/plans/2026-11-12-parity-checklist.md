@@ -1,8 +1,11 @@
 # Parity checklist — Streamlit vs FastAPI frontend
 
-Run both apps on the same machine with the same data:
+Build the React frontend once, then run both apps on the same machine
+with the same data:
 
 ```bash
+cd frontend && npm ci && npm run build && cd ..
+
 .venv/Scripts/python.exe -m streamlit run app.py --server.port 8501
 .venv/Scripts/python.exe -m uvicorn dashboard.api.main:app --port 8000
 ```

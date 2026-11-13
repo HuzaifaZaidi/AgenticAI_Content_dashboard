@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -20,10 +20,13 @@ from dashboard.config import Settings, load_settings
 ROOT = Path(__file__).resolve().parents[3]
 WEB = ROOT / "web"
 
+# Radix primitives (shadcn/ui) position their popovers with inline style
+# attributes, so styles must allow inline declarations. Scripts stay
+# same-origin only.
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
     "script-src 'self'; "
-    "style-src 'self'; "
+    "style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; "
     "frame-src 'self'; "
     "object-src 'none'; "
@@ -108,6 +111,16 @@ def create_app(
     @app.get("/")
     def index() -> FileResponse:
         return FileResponse(WEB / "index.html")
+
+    @app.get("/{full_path:path}")
+    def frontend_fallback(full_path: str) -> FileResponse:
+        """Client-side routes (React Router) all serve the same shell."""
+        if full_path.startswith("api/") or full_path.startswith("assets/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        entry = WEB / "index.html"
+        if not entry.is_file():
+            raise HTTPException(status_code=404, detail="Frontend not built")
+        return FileResponse(entry)
 
     return app
 
