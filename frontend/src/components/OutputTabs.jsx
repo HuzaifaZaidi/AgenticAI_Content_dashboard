@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { api } from "../api";
+import { useCurriculumState } from "../context/CurriculumState";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Button } from "./ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
-import { QuizView } from "./QuizView";
+import { QuizReview } from "./QuizReview";
 
 function metadata(result) {
   return (
@@ -28,37 +29,102 @@ function pendingText(job, kind) {
   return fallback;
 }
 
+async function saveResponse(response, fallbackName) {
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="([^"]+)"/);
+  anchor.href = url;
+  anchor.download = match?.[1] || fallbackName;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function OutputTabs({ selected, job, jobError }) {
   const [downloadError, setDownloadError] = useState("");
+  const { reviews, setReviews } = useCurriculumState();
 
-  async function download(kind) {
+  const reviewKey = job?.id || `lesson:${selected.lesson.id}`;
+  const review = reviews[reviewKey] || { rejected: [], filter: "all" };
+  const rejected = new Set(review.rejected);
+  const filter = review.filter;
+
+  const lesson = job?.lesson;
+  const quiz = job?.quiz;
+  const questions = quiz?.quiz_doc?.questions || [];
+  const acceptedIndices = questions
+    .map((_question, index) => index)
+    .filter((index) => !rejected.has(index));
+
+  function updateReview(updater) {
+    setReviews((previous) => ({
+      ...previous,
+      [reviewKey]: updater(
+        previous[reviewKey] || { rejected: [], filter: "all" }
+      ),
+    }));
+  }
+
+  function toggleQuestion(index) {
+    updateReview((current) => {
+      const has = current.rejected.includes(index);
+      return {
+        ...current,
+        rejected: has
+          ? current.rejected.filter((item) => item !== index)
+          : [...current.rejected, index],
+      };
+    });
+  }
+
+  function acceptAll() {
+    updateReview((current) => ({ ...current, rejected: [] }));
+  }
+
+  function rejectAll() {
+    updateReview((current) => ({
+      ...current,
+      rejected: questions.map((_question, index) => index),
+    }));
+  }
+
+  function changeFilter(value) {
+    updateReview((current) => ({ ...current, filter: value }));
+  }
+
+  async function downloadHtml() {
     if (!job?.id) return;
     setDownloadError("");
     try {
       const response = await api.download(
-        `/api/jobs/${job.id}/download/${kind}`
+        `/api/jobs/${job.id}/download/html`
       );
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      const disposition =
-        response.headers.get("content-disposition") || "";
-      const match = disposition.match(/filename="([^"]+)"/);
-      anchor.href = url;
-      anchor.download =
-        match?.[1] ||
-        `${selected.lesson.name}.${kind === "html" ? "html" : "xlsx"}`;
-      document.body.append(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+      await saveResponse(response, `${selected.lesson.name}.html`);
     } catch (error) {
       setDownloadError(error.message);
     }
   }
 
-  const lesson = job?.lesson;
-  const quiz = job?.quiz;
+  async function downloadCurated(format) {
+    if (!job?.id || acceptedIndices.length === 0) return;
+    setDownloadError("");
+    try {
+      const response = await api.exportQuiz(
+        job.id,
+        acceptedIndices,
+        format
+      );
+      await saveResponse(
+        response,
+        `${selected.lesson.name}.${format === "json" ? "json" : "xlsx"}`
+      );
+    } catch (error) {
+      setDownloadError(error.message);
+    }
+  }
 
   return (
     <div className="space-y-3">
@@ -109,7 +175,7 @@ export function OutputTabs({ selected, job, jobError }) {
                 <Button variant="secondary" disabled>
                   Edit
                 </Button>
-                <Button onClick={() => download("html")}>Download HTML</Button>
+                <Button onClick={downloadHtml}>Download HTML</Button>
               </div>
             </div>
           ) : (
@@ -131,17 +197,55 @@ export function OutputTabs({ selected, job, jobError }) {
               <p className="text-xs text-muted-foreground">
                 {metadata(quiz)}
               </p>
-              <QuizView doc={quiz.quiz_doc} />
+
+              <QuizReview
+                questions={questions}
+                rejected={rejected}
+                onToggle={toggleQuestion}
+                filter={filter}
+                onFilterChange={changeFilter}
+                onAcceptAll={acceptAll}
+                onRejectAll={rejectAll}
+              />
+
               {quiz.history_warning ? (
                 <Alert variant="warning">
                   <AlertDescription>{quiz.history_warning}</AlertDescription>
                 </Alert>
               ) : null}
+
+              <Alert variant="info">
+                <AlertDescription>
+                  Only accepted questions are included in the downloads. The
+                  reviewed JSON is the handoff for the future quiz service.
+                </AlertDescription>
+              </Alert>
+
+              {acceptedIndices.length === 0 ? (
+                <Alert variant="warning">
+                  <AlertDescription>
+                    Accept at least one question to enable the downloads.
+                  </AlertDescription>
+                </Alert>
+              ) : null}
+
               <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" disabled>
                   Edit
                 </Button>
-                <Button onClick={() => download("quiz")}>Download Excel</Button>
+                <Button
+                  onClick={() => downloadCurated("xlsx")}
+                  disabled={acceptedIndices.length === 0}
+                >
+                  Download Excel ({acceptedIndices.length})
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => downloadCurated("json")}
+                  disabled={acceptedIndices.length === 0}
+                >
+                  Download reviewed JSON
+                </Button>
               </div>
             </div>
           ) : (

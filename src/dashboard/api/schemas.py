@@ -19,6 +19,10 @@ class SessionConfigIn(BaseModel):
     clear_key: bool = False
 
 
+class QuizExportIn(BaseModel):
+    accepted_indices: list[int] = Field(default_factory=list)
+
+
 class GenerationIn(BaseModel):
     lesson_id: int
     track_name: str = Field(min_length=1, max_length=300)

@@ -46,6 +46,7 @@ from dashboard.api.schemas import (
     LessonSummaryOut,
     ModulesResponse,
     ModuleOut,
+    QuizExportIn,
     SessionConfigIn,
     SessionConfigOut,
     TracksResponse,
@@ -268,6 +269,65 @@ def download_quiz(
             "application/vnd.openxmlformats-officedocument"
             ".spreadsheetml.sheet"
         ),
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
+    )
+
+
+def _curated_quiz(job, accepted_indices: list[int]):
+    if job.quiz.status != "succeeded" or job.quiz.quiz_doc is None:
+        raise AppError(409, "not_ready", "The quiz is not ready.")
+
+    doc = QuizDoc.model_validate(job.quiz.quiz_doc)
+    indices = sorted({int(index) for index in accepted_indices})
+    if not indices:
+        raise AppError(
+            422, "no_questions", "Accept at least one question."
+        )
+    if any(index < 0 or index >= len(doc.questions) for index in indices):
+        raise AppError(
+            422,
+            "invalid_selection",
+            "The question selection is out of range.",
+        )
+    return QuizDoc(questions=[doc.questions[index] for index in indices])
+
+
+@router.post("/jobs/{job_id}/quiz/export")
+def export_curated_quiz(
+    job_id: str,
+    payload: QuizExportIn,
+    session: SessionState = Depends(require_session),
+) -> Response:
+    job = _session_job(session, job_id)
+    quiz = _curated_quiz(job, payload.accepted_indices)
+    workbook = build_quiz_workbook(job.lesson_name, quiz)
+    filename = safe_filename(job.lesson_name, ".xlsx")
+    return Response(
+        content=workbook,
+        media_type=(
+            "application/vnd.openxmlformats-officedocument"
+            ".spreadsheetml.sheet"
+        ),
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"'
+        },
+    )
+
+
+@router.post("/jobs/{job_id}/quiz/export/json")
+def export_curated_quiz_json(
+    job_id: str,
+    payload: QuizExportIn,
+    session: SessionState = Depends(require_session),
+) -> Response:
+    job = _session_job(session, job_id)
+    quiz = _curated_quiz(job, payload.accepted_indices)
+    filename = safe_filename(job.lesson_name, ".json")
+    return Response(
+        content=quiz.model_dump_json(indent=2),
+        media_type="application/json",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"'
         },

@@ -3,6 +3,13 @@
 Date: 2026-11-12. Status: accepted — implemented locally; Render
 deployment pending the owner's account access.
 
+**Amendment 2026-11-19:** added quiz review. Each generated question can
+be accepted or rejected, only accepted questions are exported, the Excel
+download is curated, and a reviewed JSON download is provided as the
+handoff for the future quiz-service integration. The external service
+connection is deferred because its contract is not known. This supersedes
+the "no new features" non-goal for this request.
+
 **Amendment 2026-11-13:** the TL mandated the frontend stack. The
 presentation layer is now React 18 + React Router v6 + React Query +
 Tailwind CSS v4 + shadcn/ui (Radix, cmdk), built with Vite into `web/`.

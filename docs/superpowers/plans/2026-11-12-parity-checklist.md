@@ -100,6 +100,19 @@ check that pins it.
 | 48 | Open a second tab | Independent session; its own Settings state | API `test_two_sessions_are_independent` |
 | 49 | Open a second browser | Same as above; one user's key is never visible | manual |
 
+## Quiz review (new feature)
+
+| # | Step | Expected |
+|---|---|---|
+| 56 | Open Generated Quiz | Each question is a card with Q number, difficulty, status, options, highlighted correct answer, and explanations |
+| 57 | Reject a question | Its status becomes Rejected, the accepted/rejected counts update, and it remains visible under the All and Rejected filters |
+| 58 | Use the All / Accepted / Rejected filters | Only matching questions appear |
+| 59 | Accept all / Reject all | Counts update; rejecting all disables both downloads |
+| 60 | Download Excel | Only accepted questions are in the workbook; the button label shows the accepted count |
+| 61 | Download reviewed JSON | The JSON contains only accepted questions and is the integration handoff |
+| 62 | Navigate to Settings and back, reopen the quiz | Accept/reject decisions are preserved for the current job |
+| 63 | Start a new generation | Review decisions reset for the new job |
+
 ## Security and deployment
 
 | # | Step | Expected |

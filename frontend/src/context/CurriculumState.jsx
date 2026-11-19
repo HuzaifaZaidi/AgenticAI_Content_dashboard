@@ -9,6 +9,7 @@ export function CurriculumStateProvider({ children }) {
   const [expanded, setExpanded] = useState(() => new Set());
   const [selected, setSelected] = useState(null);
   const [jobId, setJobId] = useState(null);
+  const [reviews, setReviews] = useState({});
   const [options, setOptions] = useState({
     html: true,
     quiz: true,
@@ -32,6 +33,8 @@ export function CurriculumStateProvider({ children }) {
         setSelected,
         jobId,
         setJobId,
+        reviews,
+        setReviews,
         options,
         setOptions,
       }}

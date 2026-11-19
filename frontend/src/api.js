@@ -12,7 +12,10 @@ export async function createSession() {
   return token;
 }
 
-async function request(path, { method = "GET", body, retry = true } = {}) {
+async function rawRequest(
+  path,
+  { method = "GET", body, retry = true } = {}
+) {
   const headers = { Accept: "application/json" };
   if (token) headers["X-Session-Token"] = token;
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -26,7 +29,7 @@ async function request(path, { method = "GET", body, retry = true } = {}) {
   if (response.status === 401 && retry) {
     await createSession();
     sessionResetHandler();
-    return request(path, { method, body, retry: false });
+    return rawRequest(path, { method, body, retry: false });
   }
 
   if (!response.ok) {
@@ -42,6 +45,11 @@ async function request(path, { method = "GET", body, retry = true } = {}) {
     throw error;
   }
 
+  return response;
+}
+
+async function request(path, options) {
+  const response = await rawRequest(path, options);
   const type = response.headers.get("content-type") || "";
   return type.includes("application/json") ? response.json() : response;
 }
@@ -64,4 +72,12 @@ export const api = {
   job: (id) => request(`/api/jobs/${id}`),
   history: () => request("/api/history"),
   download: (path) => request(path),
+  exportQuiz: (id, acceptedIndices, format = "xlsx") =>
+    rawRequest(
+      `/api/jobs/${id}/quiz/export${format === "json" ? "/json" : ""}`,
+      {
+        method: "POST",
+        body: { accepted_indices: acceptedIndices },
+      }
+    ),
 };

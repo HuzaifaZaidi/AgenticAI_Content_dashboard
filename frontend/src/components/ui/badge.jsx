@@ -7,6 +7,7 @@ export function Badge({ className, variant = "secondary", ...props }) {
     outline: "border border-border text-foreground",
     success: "bg-green-100 text-green-900",
     warning: "bg-amber-100 text-amber-900",
+    destructive: "bg-red-100 text-red-900",
   };
   return (
     <span

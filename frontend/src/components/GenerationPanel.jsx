@@ -231,6 +231,7 @@ export function GenerationPanel({
       ) : null}
 
       <OutputTabs
+        key={`${selected.lesson.id}:${jobForSelected?.id || "none"}`}
         selected={selected}
         job={jobForSelected}
         jobError={jobError}
