@@ -439,7 +439,7 @@ Potential areas for further development include:
 **Huzaifa Zaidi**
 
 - GitHub: [@HuzaifaZaidi](https://github.com/HuzaifaZaidi)
-- Project: [AgenticAI_Content_dashboard](https://github.com/HuzaifaZaidi/AgenticAI_Content_dashboard)
+- Project: [AgenticAI_Content_dashboard](https://alma-content-studio-lmtl.onrender.com/)
 
 ---
 
